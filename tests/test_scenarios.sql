@@ -1,0 +1,37 @@
+-- =====================================================================
+-- 3 tình huống liên gói — cả nhóm cùng kiểm tra khi ghép (gói B điều phối)
+-- Chạy SAU 00_run_all.sql:
+--   mysql -u root nhom9_csdl --force --default-character-set=utf8mb4 -e "source tests/test_scenarios.sql"
+-- Dữ liệu thử dùng ID >= 900, ROLLBACK ở cuối từng tình huống.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- Tình huống 1: Rời dự án khi còn task đang được giao (E + D)
+-- Kỳ vọng: sau sp_leave_project, member có left_at; mọi position_assignment
+--          của người đó trong dự án có ended_at; mọi task_assignment có unassigned_at.
+--          Owner gọi sp_leave_project -> lỗi 'FR08: ...'
+-- ---------------------------------------------------------------------
+-- TODO(E, D)
+
+-- ---------------------------------------------------------------------
+-- Tình huống 2: Bàn giao xong vẫn đúng một owner hoạt động (E)
+-- Kỳ vọng: sau sp_respond_handover(..., 1):
+--   SELECT COUNT(*) FROM project_member WHERE project_id=? AND role='owner' AND left_at IS NULL  => 1
+--   owner cũ là member, chưa rời dự án; creator_id của project KHÔNG đổi (BR3)
+-- ---------------------------------------------------------------------
+-- TODO(E)
+
+-- ---------------------------------------------------------------------
+-- Tình huống 3: Hai lượt duyệt đồng thời cho chỗ cuối (C + E)
+-- Không viết được trong 1 file vì cần 2 phiên kết nối. Làm thủ công bằng 2 cửa sổ CMD:
+--
+--   Chuẩn bị: vị trí X còn đúng 1 chỗ, có 2 đơn pending A và B.
+--
+--   Cửa sổ 1:  START TRANSACTION;
+--              SELECT * FROM positions WHERE id = X FOR UPDATE;   -- giữ khóa
+--   Cửa sổ 2:  CALL sp_accept_application(<owner>, <đơn A>);       -- BỊ TREO, chờ khóa
+--   Cửa sổ 1:  COMMIT;                                             -- cửa sổ 2 chạy tiếp -> đơn A được duyệt
+--   Cửa sổ 1:  CALL sp_accept_application(<owner>, <đơn B>);       -- lỗi 'BR6: Vị trí đã hết chỗ'
+--
+--   Kiểm tra: SELECT * FROM v_position_slots WHERE position_id = X;  => filled = slots, remaining_slots = 0
+-- ---------------------------------------------------------------------

@@ -1,0 +1,4 @@
+* text=auto
+*.sql text
+*.md text
+*.pdf binary

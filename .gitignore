@@ -1,0 +1,12 @@
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# File tạm, file xuất từ phpMyAdmin để thử
+*.tmp
+*.log
+dump*.sql
+backup/
