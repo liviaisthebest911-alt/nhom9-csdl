@@ -16,7 +16,7 @@ Repo chứa phần **cài đặt cơ sở dữ liệu** trên MariaDB (XAMPP), t
 | **D** | Công việc, tiến độ, cảnh báo đình trệ, lịch sử trạng thái | `task`, `task_assignment`, `project_status_history` | `40_D_schema`, `64_D_logic` |
 | **E** | Thành viên, đảm nhiệm, rời dự án, bàn giao owner | `project_member`, `position_assignment`, `project_handover` | `50_E_schema`, `65_E_logic` |
 
-Thành viên: 25000260 Hoàng Thảo Linh · 25000263 Thái Thị Gia Linh · 25000264 Trần Đậu Nhật Linh · 25000265 Trần Lê Thảo Linh · 25000280 Vũ Thị Ánh Nguyệt
+
 
 ## Cấu trúc
 
