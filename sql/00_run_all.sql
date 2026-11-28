@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 00_run_all.sql — Dựng lại TOÀN BỘ database từ đầu (gói B quản lý)
 -- Chạy từ THƯ MỤC GỐC của repo:
---   C:\xampp\mysql\bin\mysql -u root --default-character-set=utf8mb4 -e "source sql/00_run_all.sql"
+--   C:\xampp\mysql\bin\mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"
 -- CẢNH BÁO: lệnh này XÓA database nhom9_csdl cũ.
 -- =====================================================================
 
