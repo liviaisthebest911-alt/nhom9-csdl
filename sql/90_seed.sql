@@ -63,24 +63,24 @@ INSERT INTO user_skill (user_id, skill_id, level) VALUES
 --          INSERT trực tiếp project + project_domain + project_member(owner).
 --          Gợi ý: P1 'active' (owner 2), P2 'planning' (owner 3), P3 'active' nhưng lâu không hoạt động (owner 6)
 -- ---------------------------------------------------------------------
---CALL sp_create_project(2, 'Hệ thống quản lý thư viện',
---     'Xây dựng ứng dụng web quản lý mượn trả sách cho thư viện trường, backend Java Spring Boot, giao diện React.',
---    'https://github.com/nhom9-demo/library', '1,2');
+CALL sp_create_project(2, 'Hệ thống quản lý thư viện',
+    'Xây dựng ứng dụng web quản lý mượn trả sách cho thư viện trường, backend Java Spring Boot, giao diện React.',
+   'https://github.com/nhom9-demo/library', '1,2');
 
---CALL sp_create_project(3, 'Chiến dịch truyền thông tình nguyện',
---     'Thiết kế bộ nhận diện và chạy quảng cáo cho chiến dịch tình nguyện mùa hè của sinh viên.',
---     NULL, '2,3');
+CALL sp_create_project(3, 'Chiến dịch truyền thông tình nguyện',
+    'Thiết kế bộ nhận diện và chạy quảng cáo cho chiến dịch tình nguyện mùa hè của sinh viên.',
+    NULL, '2,3');
 
---CALL sp_create_project(6, 'Phân tích dữ liệu khảo sát sinh viên',
---     'Làm sạch, phân tích và dự đoán xu hướng từ dữ liệu khảo sát, viết báo cáo khoa học.',
---     NULL, '1,4');
+CALL sp_create_project(6, 'Phân tích dữ liệu khảo sát sinh viên',
+    'Làm sạch, phân tích và dự đoán xu hướng từ dữ liệu khảo sát, viết báo cáo khoa học.',
+    NULL, '1,4');
 
---UPDATE project SET status = 'active' WHERE id IN (1, 3);
+UPDATE project SET status = 'active' WHERE id IN (1, 3);
 
---UPDATE project
---   SET created_at = NOW() - INTERVAL 60 DAY,
---       last_activity_at = NOW() - INTERVAL 40 DAY
--- WHERE id = 3;
+UPDATE project
+   SET created_at = NOW() - INTERVAL 60 DAY,
+       last_activity_at = NOW() - INTERVAL 40 DAY
+ WHERE id = 3;
 -- ---------------------------------------------------------------------
 -- [C] positions (id 1–9) + position_skill_requirement + application (id 1–20)
 -- TODO(C): mỗi dự án 2–3 vị trí; có 1 vị trí chỉ còn 1 chỗ để demo duyệt đồng thời
