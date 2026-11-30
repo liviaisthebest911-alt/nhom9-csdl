@@ -90,8 +90,25 @@ UPDATE project
 -- [D] task (id 1–30) + task_assignment + project_status_history
 -- TODO(D): P1 có vài task done để tiến độ khác 0%; P2 chưa có task ("Chưa có dữ liệu")
 -- ---------------------------------------------------------------------
+-- [D] task: P1 có 1/4 task done; P2 và P3 không có task
+INSERT INTO task (id, project_id, title, description, status, completed_at) VALUES
+ (1, 1, 'Thiết kế CSDL',      'Vẽ ERD và tạo bảng',     'done',        NOW()),
+ (2, 1, 'API mượn trả sách',  'Viết endpoint mượn/trả', 'in_progress', NULL),
+ (3, 1, 'Giao diện tìm sách', 'Trang tìm kiếm',         'todo',        NULL),
+ (4, 1, 'Viết tài liệu',      'README và hướng dẫn',    'todo',        NULL);
 
+-- [D] lịch sử: B đổi P1, P3 sang active bằng UPDATE trực tiếp nên chưa có log
+INSERT INTO project_status_history (project_id, changed_by, old_status, new_status, changed_at, note) VALUES
+ (1, 2, 'planning', 'active', NOW() - INTERVAL 30 DAY, 'Bắt đầu dự án'),
+ (3, 6, 'planning', 'active', NOW() - INTERVAL 59 DAY, 'Bắt đầu dự án');
 -- ---------------------------------------------------------------------
 -- [E] project_member (member thường) + position_assignment + project_handover
 -- TODO(E): owner của từng dự án do phần [B] tạo; ở đây thêm member và đảm nhiệm
 -- ---------------------------------------------------------------------
+
+
+-- ---------------------------------------------------------------------
+-- [D] task_assignment: đặt SAU phần [E] vì trigger BR7 cần project_member
+INSERT INTO task_assignment (task_id, user_id) VALUES
+ (1, 2),
+ (2, 2);
