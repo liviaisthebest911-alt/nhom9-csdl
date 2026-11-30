@@ -115,6 +115,8 @@ Các gói gọi lẫn nhau **chỉ qua những procedure và view dưới đây*
 | D | `v_project_progress(project_id, title, total_tasks, done_tasks, progress_percent)` | demo |
 | E | `hp_add_or_restore_member(p_project_id, p_user_id, p_role)` | B (tạo dự án), C (duyệt đơn) |
 | E | `hp_assign_position(p_user_id, p_position_id)` | C (duyệt đơn) |
+| B | `hp_lock_project_for_owner(p_project_id, p_actor_id, OUT p_status)`: khóa dòng `project` rồi kiểm tra owner (BR9) | C, D, E |
+| C | `fn_position_filled(p_position_id)`: công thức duy nhất cho số người đang đảm nhiệm một vị trí | A, C, E (trigger BR6) |
 
 MariaDB không kiểm tra procedure được gọi bên trong có tồn tại hay chưa lúc `CREATE PROCEDURE`, nên các file `6x_logic.sql` nạp theo thứ tự nào cũng được. Lỗi chỉ xuất hiện khi **chạy** procedure.
 

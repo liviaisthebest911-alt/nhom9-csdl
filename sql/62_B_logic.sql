@@ -46,6 +46,34 @@ DELIMITER $$
 DELIMITER $$
 
 -- ---------------------------------------------------------------------
+-- PROCEDURE PHỤ (KHÔNG mở transaction) — gói C, E gọi (CONVENTIONS mục 6)
+-- hp_lock_project_for_owner: khóa dòng project (FOR UPDATE) rồi kiểm tra p_actor_id là owner (BR9).
+-- Trả về trạng thái dự án qua p_status.
+-- ---------------------------------------------------------------------
+CREATE PROCEDURE hp_lock_project_for_owner(
+    IN  p_project_id INT UNSIGNED,
+    IN  p_actor_id   INT UNSIGNED,
+    OUT p_status     VARCHAR(20))
+BEGIN
+  DECLARE v_is_owner INT DEFAULT 0;
+  SET p_status = NULL;
+
+  SELECT status INTO p_status FROM project WHERE id = p_project_id FOR UPDATE;
+  IF p_status IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dự án không tồn tại';
+  END IF;
+
+  SELECT COUNT(*) INTO v_is_owner
+    FROM project_member
+   WHERE project_id = p_project_id AND user_id = p_actor_id
+     AND role = 'owner' AND left_at IS NULL
+   LOCK IN SHARE MODE;
+  IF v_is_owner = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR9: Chỉ owner được thực hiện thao tác này';
+  END IF;
+END$$
+
+-- ---------------------------------------------------------------------
 -- sp_create_project: tạo dự án + lĩnh vực + owner trong CÙNG transaction
 -- p_domain_ids: chuỗi '1,3,4'
 -- ---------------------------------------------------------------------

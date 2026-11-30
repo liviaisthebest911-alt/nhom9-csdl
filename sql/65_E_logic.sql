@@ -48,6 +48,39 @@ DELIMITER $$
 --   BR7: user phải là thành viên đang hoạt động của project chứa vị trí
 --   BR6: khi thêm / khôi phục đảm nhiệm, filled hiện tại phải < slots
 
--- TODO(E): viết view / procedure / trigger trên tại đây
+-- Hai procedure phụ dưới đây nằm trong hợp đồng (CONVENTIONS mục 6): B và C gọi tới.
+-- Viết sẵn để ghép chạy được; gói E có thể sửa thân procedure nhưng giữ nguyên tên và tham số.
+CREATE PROCEDURE hp_add_or_restore_member(
+    IN p_project_id INT UNSIGNED,
+    IN p_user_id    INT UNSIGNED,
+    IN p_role       VARCHAR(10))
+BEGIN
+  DECLARE v_found INT DEFAULT 0;
+  DECLARE v_left DATETIME;
+
+  SELECT COUNT(*), MAX(left_at) INTO v_found, v_left
+    FROM project_member
+   WHERE project_id = p_project_id AND user_id = p_user_id
+   FOR UPDATE;
+
+  IF v_found = 0 THEN
+    INSERT INTO project_member (project_id, user_id, role) VALUES (p_project_id, p_user_id, p_role);
+  ELSEIF v_left IS NOT NULL THEN
+    -- Mỗi cặp chỉ một dòng (mục 6.1 báo cáo): tái tham gia thì cập nhật mốc trên dòng cũ
+    UPDATE project_member
+       SET joined_at = NOW(), left_at = NULL, role = p_role
+     WHERE project_id = p_project_id AND user_id = p_user_id;
+  END IF;
+END$$
+
+CREATE PROCEDURE hp_assign_position(IN p_user_id INT UNSIGNED, IN p_position_id INT UNSIGNED)
+BEGIN
+  INSERT INTO position_assignment (user_id, position_id) VALUES (p_user_id, p_position_id)
+  ON DUPLICATE KEY UPDATE
+     started_at = IF(ended_at IS NULL, started_at, NOW()),   -- tính TRƯỚC khi ended_at bị xóa
+     ended_at   = NULL;
+END$$
+
+-- TODO(E): viết view / procedure / trigger còn lại tại đây
 
 DELIMITER ;
