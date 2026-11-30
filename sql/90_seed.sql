@@ -105,7 +105,16 @@ INSERT INTO project_status_history (project_id, changed_by, old_status, new_stat
 -- [E] project_member (member thường) + position_assignment + project_handover
 -- TODO(E): owner của từng dự án do phần [B] tạo; ở đây thêm member và đảm nhiệm
 -- ---------------------------------------------------------------------
+INSERT INTO project_member (project_id, user_id, role) VALUES
+ (1, 4, 'member'),
+ (2, 5, 'member'),
+ (3, 11, 'member');
 
+INSERT INTO position_assignment (user_id, position_id)
+SELECT 4, id FROM positions WHERE id = 1 AND project_id = 1;
+
+INSERT INTO project_handover (project_id, from_user_id, to_user_id, status, note) VALUES
+ (2, 3, 5, 'pending', 'Bàn giao kế hoạch truyền thông cho Dung.');
 
 -- ---------------------------------------------------------------------
 -- [D] task_assignment: đặt SAU phần [E] vì trigger BR7 cần project_member
