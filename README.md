@@ -2,7 +2,7 @@
 
 Bài tập lớn cuối kỳ học phần **Cơ sở dữ liệu**, Khoa Toán – Cơ – Tin học, Trường ĐH KHTN – ĐHQGHN.
 
-Repo chứa phần **cài đặt cơ sở dữ liệu** trên MariaDB (XAMPP), theo đúng thiết kế trong báo cáo [`docs/bao-cao-phan-tich-thiet-ke-CSDL.pdf`](docs/bao-cao-phan-tich-thiet-ke-CSDL.pdf): 16 bảng đạt BCNF, cùng các ràng buộc mà PK/FK không diễn tả được (mục 6.4 báo cáo), cài bằng `CHECK`, `UNIQUE` trên cột sinh, trigger và stored procedure có transaction. Không làm giao diện.
+Repo chứa phần **cài đặt cơ sở dữ liệu** trên MariaDB (XAMPP), theo đúng thiết kế trong báo cáo [`docs/bao-cao-phan-tich-thiet-ke-CSDL.pdf`](docs/bao-cao-phan-tich-thiet-ke-CSDL.pdf): 16 bảng đạt BCNF, cùng các ràng buộc mà PK/FK không diễn tả được (mục 6.4 báo cáo), cài bằng `CHECK`, `UNIQUE` trên cột sinh, trigger và stored procedure có transaction. Kèm một **bản web rút gọn** (thư mục `web/`) chỉ để demo luồng nghiệp vụ; mọi luật vẫn nằm trong CSDL.
 
 > 📌 **Đọc [`CONVENTIONS.md`](CONVENTIONS.md) trước khi viết code.** Đặc biệt là mục 4 (procedure chính và procedure phụ) và mục 6 (hợp đồng giữa các gói).
 
@@ -31,6 +31,12 @@ nhom9-csdl/
 │   ├── 10_A_schema.sql … 50_E_schema.sql   # 16 bảng — ĐÃ XONG, đã chạy thử
 │   ├── 61_A_logic.sql … 65_E_logic.sql     # trigger / procedure / view của từng gói — ĐÃ XONG
 │   └── 90_seed.sql                # dữ liệu mẫu đủ 16 bảng, nhất quán giữa các gói
+├── web/                           # bản web rút gọn để demo (PHP thuần, không cần cài thêm)
+│   ├── lib.php                    # kết nối DB, gọi procedure, giao diện chung
+│   ├── action.php                 # mọi thao tác ghi: bảng act -> sp_ (chia theo gói A–E)
+│   ├── login.php, register.php, index.php, profile.php
+│   ├── projects.php, project.php, position.php
+│   └── style.css
 └── tests/
     ├── test_schema_constraints.sql   # 12 ràng buộc mức schema (12 dòng ERROR là đúng)
     ├── test_scenarios.sql            # 3 tình huống liên gói, tự chấm PASS/FAIL (49 kiểm tra)
@@ -81,6 +87,35 @@ nhom9-csdl/
 8. (Tùy chọn) Xem dữ liệu trong phpMyAdmin: <http://localhost/phpmyadmin> → database `nhom9_csdl`.
 
 Mẹo: thêm `C:\xampp\mysql\bin` vào biến môi trường `PATH` để gõ `mysql` thay cho cả đường dẫn dài.
+
+## Chạy bản web demo
+
+Bản web chỉ là lớp hiển thị: mọi thao tác ghi đều `CALL sp_...` (xem bảng trong `web/action.php`), không `INSERT/UPDATE` thẳng vào bảng. Khi vi phạm luật, trang hiện **nguyên văn** thông báo của procedure (vd `BR6: Vị trí đã hết chỗ`).
+
+1. Bật MySQL trong XAMPP và dựng DB như bước 4 ở trên.
+2. Từ thư mục gốc repo:
+   ```bat
+   C:\xampp\php\php.exe -S localhost:8000 -t web
+   ```
+3. Mở <http://localhost:8000>, đăng nhập bằng một tài khoản demo (trang đăng nhập có liệt kê), mật khẩu `123456`.
+
+Mặc định kết nối `root` không mật khẩu tới `nhom9_csdl` trên `127.0.0.1:3306` (cấu hình XAMPP). Khác thì đặt biến môi trường `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` trước khi chạy lệnh trên. Không cần Internet: CSS viết sẵn trong `web/style.css`.
+
+**Kịch bản demo gợi ý** (mở 2 trình duyệt hoặc 1 cửa sổ ẩn danh để đăng nhập 2 người):
+
+| Bước | Ai | Làm gì | Luật thấy được |
+|---|---|---|---|
+| 1 | Người mới | Đăng ký → Hồ sơ: thêm kỹ năng (thử mức 6) | FR01, BR8 |
+| 2 | `an.nguyen@demo.vn` | Dự án → Tạo dự án (thử bỏ trống lĩnh vực) → tab Vị trí: tạo vị trí 1 chỗ, thêm kỹ năng yêu cầu | BR4, FR03, FR04 |
+| 3 | Người mới | Trang chủ: thấy gợi ý → Xem / ứng tuyển, nộp 2 lần | FR05, FR06 |
+| 4 | `cuong.le@demo.vn` | Ứng tuyển cùng vị trí | |
+| 5 | `an.nguyen` | tab Duyệt đơn: chấp nhận người mới, rồi chấp nhận Cường | BR6 (hết chỗ) |
+| 6 | `an.nguyen` | tab Công việc: tạo việc, giao cho Cường (chưa là thành viên), giao cho người mới | BR7 |
+| 7 | Người mới | Đổi việc sang `done` → tab Tổng quan thấy tiến độ 100% | FR09, FR10 |
+| 8 | `an.nguyen` | tab Thành viên: bấm rời dự án, rồi gửi yêu cầu bàn giao cho người mới | FR08, FR12 |
+| 9 | Người mới | Trang chủ: Nhận bàn giao → thành owner; `an.nguyen` giờ rời được | FR12, BR2 |
+
+Dự án *Phân tích dữ liệu khảo sát sinh viên* (id 3) trong seed hiện cảnh báo đình trệ ở tab Tổng quan (FR11). Duyệt đồng thời thật vẫn demo bằng `tests/test_concurrent_accept.bat`.
 
 ## Quy trình làm việc với Git
 
