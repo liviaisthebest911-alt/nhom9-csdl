@@ -2,35 +2,28 @@
 -- GÓI A — Logic: hồ sơ, kỹ năng cá nhân, gợi ý vị trí
 -- Đọc CONVENTIONS.md trước khi viết. Mẫu procedure ở mục 4.
 -- =====================================================================
--- GIẢ ĐỊNH về schema (đối chiếu với file tạo bảng; sai tên thì sửa tại đây):
---   users(id, email, password_hash, full_name, bio, profile_url)
---   skill(id, name)
---   user_skill(user_id, skill_id, level)         -- khóa duy nhất (user_id, skill_id)
---   project(id, title, status)
---   positions(id, project_id, title, status, slots)
---   position_skill(position_id, skill_id, min_level)
---   position_assignment(position_id, user_id, ended_at)
---        -- ended_at IS NULL = người dùng đang đảm nhiệm vị trí
--- =====================================================================
 DELIMITER $$
 
 -- ---------------------------------------------------------------------
 -- PROCEDURE CHÍNH (tự mở transaction)
 -- ---------------------------------------------------------------------
+-- sp_register_user(p_email, p_password_hash, p_full_name)            -- FR01, email duy nhất
+-- sp_update_profile(p_actor_id, p_full_name, p_bio, p_profile_url)   -- FR01, chỉ sửa hồ sơ của chính mình
 
 -- FR01: đăng ký tài khoản, email duy nhất. Trả về user_id vừa tạo.
 DROP PROCEDURE IF EXISTS sp_register_user$$
 CREATE PROCEDURE sp_register_user(
   IN p_email         VARCHAR(255),
   IN p_password_hash VARCHAR(255),
-  IN p_full_name     VARCHAR(255)
+  IN p_full_name     VARCHAR(255)   -- rộng hơn cột (150) để còn tự kiểm tra độ dài
 )
 BEGIN
   DECLARE v_email     VARCHAR(255);
   DECLARE v_full_name VARCHAR(255);
   DECLARE v_new_id    INT UNSIGNED;
 
-  -- Chống trường hợp hai người đăng ký cùng email cùng lúc (lọt qua bước kiểm tra bên dưới)
+  -- Hai người đăng ký cùng email cùng lúc: lọt qua bước kiểm tra bên dưới
+  -- thì uq_users_email chặn lại ở đây.
   DECLARE EXIT HANDLER FOR 1062
   BEGIN
     ROLLBACK;
@@ -59,6 +52,9 @@ BEGIN
     IF v_full_name IS NULL OR v_full_name = '' THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Họ tên không được để trống';
     END IF;
+    IF CHAR_LENGTH(v_full_name) > 150 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Họ tên tối đa 150 ký tự';
+    END IF;
 
     IF EXISTS (SELECT 1 FROM users WHERE email = v_email) THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Email đã được đăng ký';
@@ -75,16 +71,18 @@ END$$
 
 
 -- FR01: cập nhật hồ sơ. Chỉ nhận p_actor_id nên chỉ sửa được hồ sơ của chính mình.
+-- p_bio hoặc p_profile_url rỗng/NULL thì cột tương ứng được đặt về NULL.
 DROP PROCEDURE IF EXISTS sp_update_profile$$
 CREATE PROCEDURE sp_update_profile(
   IN p_actor_id    INT UNSIGNED,
-  IN p_full_name   VARCHAR(255),
+  IN p_full_name   VARCHAR(255),   -- rộng hơn cột (150) để còn tự kiểm tra độ dài
   IN p_bio         TEXT,
-  IN p_profile_url VARCHAR(255)
+  IN p_profile_url VARCHAR(1000)   -- rộng hơn cột (500) để còn tự kiểm tra độ dài
 )
 BEGIN
-  DECLARE v_user_id   INT UNSIGNED DEFAULT NULL;
-  DECLARE v_full_name VARCHAR(255);
+  DECLARE v_user_id     INT UNSIGNED DEFAULT NULL;
+  DECLARE v_full_name   VARCHAR(255);
+  DECLARE v_profile_url VARCHAR(1000);
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
@@ -93,7 +91,8 @@ BEGIN
   END;
 
   START TRANSACTION;
-    SET v_full_name = TRIM(p_full_name);
+    SET v_full_name   = TRIM(p_full_name);
+    SET v_profile_url = NULLIF(TRIM(p_profile_url), '');
 
     -- Khóa dòng hồ sơ của chính người gọi
     SELECT id INTO v_user_id
@@ -107,22 +106,29 @@ BEGIN
     IF v_full_name IS NULL OR v_full_name = '' THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Họ tên không được để trống';
     END IF;
+    IF CHAR_LENGTH(v_full_name) > 150 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Họ tên tối đa 150 ký tự';
+    END IF;
+    IF CHAR_LENGTH(v_profile_url) > 500 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Liên kết hồ sơ tối đa 500 ký tự';
+    END IF;
 
     UPDATE users
        SET full_name   = v_full_name,
            bio         = NULLIF(TRIM(p_bio), ''),
-           profile_url = NULLIF(TRIM(p_profile_url), '')
+           profile_url = v_profile_url
      WHERE id = p_actor_id;
   COMMIT;
 END$$
 
-
--- FR02: thêm kỹ năng hoặc đổi mức của kỹ năng đã có.
+-- sp_set_user_skill(p_actor_id, p_skill_id, p_level)                 -- FR02, thêm hoặc đổi mức (INSERT ... ON DUPLICATE KEY UPDATE)
+-- sp_remove_user_skill(p_actor_id, p_skill_id)                       -- FR02
+-- FR02: thêm kỹ năng hoặc đổi mức của kỹ năng đã có (BR8: mức 1..5).
 DROP PROCEDURE IF EXISTS sp_set_user_skill$$
 CREATE PROCEDURE sp_set_user_skill(
   IN p_actor_id INT UNSIGNED,
   IN p_skill_id INT UNSIGNED,
-  IN p_level    TINYINT
+  IN p_level    INT              -- INT (không phải TINYINT) để giá trị như 300 vẫn ra lỗi FR02 thay vì lỗi tràn số
 )
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -139,7 +145,7 @@ BEGIN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR02: Kỹ năng không tồn tại';
     END IF;
     IF p_level IS NULL OR p_level NOT BETWEEN 1 AND 5 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR02: Mức kỹ năng phải từ 1 đến 5';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR8: Mức kỹ năng phải từ 1 đến 5';
     END IF;
 
     INSERT INTO user_skill (user_id, skill_id, level)
@@ -183,6 +189,7 @@ END$$
 
 -- Gợi ý vị trí cho người dùng, xếp theo mức phù hợp giảm dần.
 -- Vị trí không có yêu cầu kỹ năng được xếp cuối, muc_phu_hop = 'Chưa có tiêu chí đánh giá'.
+-- Một kỹ năng tính là "đạt" khi người dùng có kỹ năng đó với level >= min_level.
 DROP PROCEDURE IF EXISTS sp_suggest_positions$$
 CREATE PROCEDURE sp_suggest_positions(IN p_user_id INT UNSIGNED)
 BEGIN
@@ -202,7 +209,7 @@ BEGIN
     FROM v_position_slots v
     JOIN project pr
       ON pr.id = v.project_id
-    LEFT JOIN position_skill ps
+    LEFT JOIN position_skill_requirement ps
       ON ps.position_id = v.position_id
     LEFT JOIN user_skill us
       ON us.user_id  = p_user_id
@@ -244,14 +251,14 @@ BEGIN
          ps.min_level,
          COALESCE(us.level, 0)        AS level_hien_co,
          IF(COALESCE(us.level, 0) >= ps.min_level, 'Đạt', 'Chưa đạt') AS ket_qua
-    FROM position_skill ps
+    FROM position_skill_requirement ps
     JOIN skill s
       ON s.id = ps.skill_id
     LEFT JOIN user_skill us
       ON us.user_id  = p_user_id
      AND us.skill_id = ps.skill_id
    WHERE ps.position_id = p_position_id
-   ORDER BY ps.min_level DESC, s.name;
+   ORDER BY ps.min_level DESC, s.name, ps.skill_id;
 END$$
 
-DELIMITER ;
+DELIMITER ; 
