@@ -37,7 +37,7 @@ BEGIN
   END;
 
   START TRANSACTION;
-    SET v_email     = TRIM(p_email);
+    SET v_email     = LOWER(TRIM(p_email));   -- email không phân biệt hoa thường
     SET v_full_name = TRIM(p_full_name);
 
     IF v_email IS NULL OR v_email = '' THEN
@@ -49,11 +49,19 @@ BEGIN
     IF p_password_hash IS NULL OR p_password_hash = '' THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Mật khẩu không được để trống';
     END IF;
+    -- FR01: mật khẩu phải được băm trước khi lưu. Nhận chuỗi bcrypt ($2y$/$2a$/$2b$, 60 ký tự,
+    -- là kết quả của password_hash() trong PHP) và chặn trường hợp gửi nhầm mật khẩu thô.
+    IF p_password_hash NOT REGEXP '^\\$2[aby]\\$[0-9]{2}\\$[./A-Za-z0-9]{53}$' THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Mật khẩu phải được băm (bcrypt) trước khi lưu';
+    END IF;
     IF v_full_name IS NULL OR v_full_name = '' THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Họ tên không được để trống';
     END IF;
     IF CHAR_LENGTH(v_full_name) > 150 THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Họ tên tối đa 150 ký tự';
+    END IF;
+    IF CHAR_LENGTH(v_email) > 255 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR01: Email tối đa 255 ký tự';
     END IF;
 
     IF EXISTS (SELECT 1 FROM users WHERE email = v_email) THEN
@@ -259,6 +267,27 @@ BEGIN
      AND us.skill_id = ps.skill_id
    WHERE ps.position_id = p_position_id
    ORDER BY ps.min_level DESC, s.name, ps.skill_id;
+END$$
+
+-- FR01: xem hồ sơ một người dùng — thông tin chung, kỹ năng (kèm lĩnh vực), các dự án tham gia. Chỉ đọc.
+DROP PROCEDURE IF EXISTS sp_view_profile$$
+CREATE PROCEDURE sp_view_profile(IN p_user_id INT UNSIGNED)
+BEGIN
+  SELECT id AS user_id, full_name, email, bio, profile_url, created_at
+    FROM users WHERE id = p_user_id;
+
+  SELECT s.id AS skill_id, s.name AS ky_nang, us.level AS muc,
+         (SELECT GROUP_CONCAT(d.name ORDER BY d.name SEPARATOR ', ')
+            FROM skill_domain sd JOIN domain d ON d.id = sd.domain_id
+           WHERE sd.skill_id = s.id) AS linh_vuc
+    FROM user_skill us JOIN skill s ON s.id = us.skill_id
+   WHERE us.user_id = p_user_id
+   ORDER BY us.level DESC, s.name;
+
+  SELECT m.project_id, p.title AS du_an, m.role, m.trang_thai, m.cac_vi_tri
+    FROM v_project_members m JOIN project p ON p.id = m.project_id
+   WHERE m.user_id = p_user_id
+   ORDER BY m.left_at IS NOT NULL, m.joined_at DESC;
 END$$
 
 DELIMITER ; 

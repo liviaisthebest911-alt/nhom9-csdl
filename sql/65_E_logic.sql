@@ -8,8 +8,6 @@
 -- ---------------------------------------------------------------------
 -- v_project_members(project_id, user_id, full_name, role, joined_at, left_at, trang_thai, cac_vi_tri)
 --   trang_thai: 'Đang hoạt động' / 'Đã rời'; cac_vi_tri = GROUP_CONCAT tên vị trí đang đảm nhiệm
--- TODO(E): CREATE OR REPLACE VIEW v_project_members AS ...
-
 CREATE OR REPLACE VIEW v_project_members AS
 SELECT m.project_id, m.user_id, u.full_name, m.role, m.joined_at, m.left_at,
        IF(m.left_at IS NULL, 'Đang hoạt động', 'Đã rời') AS trang_thai,
@@ -20,6 +18,23 @@ SELECT m.project_id, m.user_id, u.full_name, m.role, m.joined_at, m.left_at,
            AND a.ended_at IS NULL) AS cac_vi_tri
   FROM project_member m
   JOIN users u ON u.id = m.user_id;
+
+-- v_project_staffing: nhân sự từng dự án (FR10).
+--   so_thanh_vien: thành viên đang hoạt động; một người kiêm nhiều vị trí chỉ tính MỘT lần.
+--   tong_cho / da_dam_nhiem / con_trong: cộng dồn theo các vị trí (dùng v_position_slots của gói C).
+CREATE OR REPLACE VIEW v_project_staffing AS
+SELECT p.id AS project_id, p.title,
+       (SELECT COUNT(*) FROM project_member pm
+         WHERE pm.project_id = p.id AND pm.left_at IS NULL)              AS so_thanh_vien,
+       (SELECT COUNT(DISTINCT pa.user_id)
+          FROM position_assignment pa
+          JOIN positions po      ON po.id = pa.position_id
+          JOIN project_member pm ON pm.project_id = po.project_id AND pm.user_id = pa.user_id
+         WHERE po.project_id = p.id AND pa.ended_at IS NULL AND pm.left_at IS NULL) AS so_nguoi_dam_nhiem,
+       (SELECT IFNULL(SUM(vs.slots), 0)           FROM v_position_slots vs WHERE vs.project_id = p.id) AS tong_cho,
+       (SELECT IFNULL(SUM(vs.filled), 0)          FROM v_position_slots vs WHERE vs.project_id = p.id) AS da_dam_nhiem,
+       (SELECT IFNULL(SUM(vs.remaining_slots), 0) FROM v_position_slots vs WHERE vs.project_id = p.id) AS con_trong
+  FROM project p;
 
 DELIMITER $$
 
@@ -159,8 +174,6 @@ BEGIN
   END IF;
 END$$
 
--- TODO(E): viết view / procedure / trigger còn lại tại đây
-
 -- ---------------------------------------------------------------------
 -- PROCEDURE CHÍNH — kết thúc đảm nhiệm và rời dự án (FR08)
 -- ---------------------------------------------------------------------
@@ -187,7 +200,7 @@ BEGIN
      FOR UPDATE;
 
     IF v_project_id IS NULL OR p_actor_id IS NULL OR p_user_id IS NULL THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vị trí hoặc người dùng không hợp lệ';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR08: Vị trí hoặc người dùng không hợp lệ';
     END IF;
     IF p_actor_id <> p_user_id AND NOT EXISTS (
       SELECT 1 FROM project_member
@@ -202,7 +215,7 @@ BEGIN
      WHERE a.user_id = p_user_id AND a.position_id = p_position_id
        AND p.project_id = v_project_id AND a.ended_at IS NULL;
     IF ROW_COUNT() = 0 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Không có lượt đảm nhiệm đang hoạt động';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR08: Không có lượt đảm nhiệm đang hoạt động';
     END IF;
   COMMIT;
 END$$
@@ -271,7 +284,7 @@ BEGIN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR10: Không thể bàn giao cho chính mình';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM users WHERE id = p_to_user_id) THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Người nhận không tồn tại';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR12: Người nhận không tồn tại';
     END IF;
     IF EXISTS (SELECT 1 FROM project_handover
                 WHERE project_id = p_project_id AND status = 'pending' FOR UPDATE) THEN
@@ -385,6 +398,60 @@ BEGIN
     CALL hp_check_position_assignment(NEW.user_id, NEW.position_id,
                                      IF(OLD.position_id = NEW.position_id, OLD.user_id, NULL));
   END IF;
+END$$
+
+-- ---------------------------------------------------------------------
+-- TRIGGER — lưới an toàn trên project_member (kể cả khi ai đó UPDATE / DELETE trực tiếp)
+--   FR08/BR2: owner không được tự đặt left_at (phải bàn giao trước) -> luôn còn ít nhất 1 owner
+--   FR08: rời dự án phải kết thúc đảm nhiệm và phân công trước (sp_leave_project đã làm đúng thứ tự)
+--   BR6: khôi phục thành viên mà vẫn còn lượt đảm nhiệm cũ chưa kết thúc thì chặn
+--   BR12: không xóa cứng lịch sử tham gia
+-- ---------------------------------------------------------------------
+DROP TRIGGER IF EXISTS trg_project_member_bu$$
+CREATE TRIGGER trg_project_member_bu BEFORE UPDATE ON project_member
+FOR EACH ROW
+BEGIN
+  IF NEW.project_id <> OLD.project_id OR NEW.user_id <> OLD.user_id THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR1: Không đổi dự án / người của một tư cách thành viên';
+  END IF;
+
+  IF OLD.left_at IS NULL AND NEW.left_at IS NOT NULL THEN
+    IF NEW.role = 'owner' THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR08: Owner phải bàn giao trước khi rời dự án';
+    END IF;
+    IF EXISTS (SELECT 1 FROM position_assignment pa JOIN positions po ON po.id = pa.position_id
+                WHERE po.project_id = NEW.project_id AND pa.user_id = NEW.user_id AND pa.ended_at IS NULL)
+       OR EXISTS (SELECT 1 FROM task_assignment ta JOIN task t ON t.id = ta.task_id
+                   WHERE t.project_id = NEW.project_id AND ta.user_id = NEW.user_id AND ta.unassigned_at IS NULL) THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR08: Phải kết thúc đảm nhiệm và phân công trước khi rời dự án';
+    END IF;
+  END IF;
+
+  IF OLD.left_at IS NOT NULL AND NEW.left_at IS NULL
+     AND EXISTS (SELECT 1 FROM position_assignment pa JOIN positions po ON po.id = pa.position_id
+                  WHERE po.project_id = NEW.project_id AND pa.user_id = NEW.user_id AND pa.ended_at IS NULL) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR6: Còn đảm nhiệm cũ chưa kết thúc, không khôi phục được';
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_project_member_bd$$
+CREATE TRIGGER trg_project_member_bd BEFORE DELETE ON project_member
+FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR12: Không xóa thành viên, hãy dùng sp_leave_project';
+END$$
+
+-- FR12: lịch sử yêu cầu bàn giao owner của dự án. Chỉ đọc.
+DROP PROCEDURE IF EXISTS sp_project_handovers$$
+CREATE PROCEDURE sp_project_handovers(IN p_project_id INT UNSIGNED)
+BEGIN
+  SELECT h.id AS handover_id, h.requested_at, h.status, h.decided_at,
+         uf.full_name AS nguoi_giao, ut.full_name AS nguoi_nhan, h.note
+    FROM project_handover h
+    JOIN users uf ON uf.id = h.from_user_id
+    JOIN users ut ON ut.id = h.to_user_id
+   WHERE h.project_id = p_project_id
+   ORDER BY h.requested_at, h.id;
 END$$
 
 DELIMITER ;

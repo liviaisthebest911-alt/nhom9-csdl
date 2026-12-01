@@ -29,11 +29,15 @@ nhom9-csdl/
 ├── sql/
 │   ├── 00_run_all.sql             # dựng lại toàn bộ DB (XÓA DB cũ)
 │   ├── 10_A_schema.sql … 50_E_schema.sql   # 16 bảng — ĐÃ XONG, đã chạy thử
-│   ├── 61_A_logic.sql … 65_E_logic.sql     # trigger / procedure / view — từng gói làm (có sẵn danh sách TODO)
-│   └── 90_seed.sql                # dữ liệu mẫu (đã có users, skill, domain; còn TODO cho B–E)
+│   ├── 61_A_logic.sql … 65_E_logic.sql     # trigger / procedure / view của từng gói — ĐÃ XONG
+│   └── 90_seed.sql                # dữ liệu mẫu đủ 16 bảng, nhất quán giữa các gói
 └── tests/
-    ├── test_schema_constraints.sql   # 12 ràng buộc mức schema — ĐÃ CHẠY ĐÚNG
-    └── test_scenarios.sql            # 3 tình huống liên gói — TODO
+    ├── test_schema_constraints.sql   # 12 ràng buộc mức schema (12 dòng ERROR là đúng)
+    ├── test_scenarios.sql            # 3 tình huống liên gói, tự chấm PASS/FAIL (49 kiểm tra)
+    ├── test_logic.sql                # logic từng gói A–E, tự chấm PASS/FAIL (107 kiểm tra)
+    ├── test_concurrent_accept.bat    # duyệt đồng thời thật bằng 2 phiên (Windows)
+    ├── demo_flow.sql                 # luồng demo chạy một lần
+    └── demo_phpmyadmin.sql           # kịch bản demo từng khối trên phpMyAdmin
 ```
 
 ## Cài đặt và chạy (Windows + XAMPP)
@@ -65,7 +69,16 @@ nhom9-csdl/
    ```
    Kết quả đúng: 12 dòng `ERROR`, mỗi dòng nằm ngay dưới một câu `[PHẢI LỖI]`.
 
-6. (Tùy chọn) Xem dữ liệu trong phpMyAdmin: <http://localhost/phpmyadmin> → database `nhom9_csdl`.
+6. Chạy kiểm thử logic. Hai file này **COMMIT dữ liệu thử** (ID ≥ 900), nên chạy ngay sau bước 4 và theo đúng thứ tự; muốn chạy lại thì dựng lại DB:
+   ```bat
+   C:\xampp\mysql\bin\mysql -u root nhom9_csdl --default-character-set=utf8mb4 -e "source tests/test_scenarios.sql"
+   C:\xampp\mysql\bin\mysql -u root nhom9_csdl --default-character-set=utf8mb4 -e "source tests/test_logic.sql"
+   ```
+   Kết quả đúng: dòng cuối mỗi file là `FAIL = 0`.
+
+7. (Tùy chọn) Kiểm thử duyệt đồng thời thật: dựng lại DB rồi chạy `tests\test_concurrent_accept.bat`. Đúng **một** lượt duyệt thành công, lượt còn lại báo `BR6`.
+
+8. (Tùy chọn) Xem dữ liệu trong phpMyAdmin: <http://localhost/phpmyadmin> → database `nhom9_csdl`.
 
 Mẹo: thêm `C:\xampp\mysql\bin` vào biến môi trường `PATH` để gõ `mysql` thay cho cả đường dẫn dài.
 
@@ -90,12 +103,12 @@ git push
 | Một yêu cầu bàn giao pending / dự án (FR12) | Cột sinh `pending_flag` + `UNIQUE` | ✅ |
 | **Tối đa** một owner hoạt động (BR2) | Cột sinh `active_owner_flag` + `UNIQUE` | ✅ |
 | BR12: không xóa cứng dữ liệu đang được tham chiếu | FK mặc định `RESTRICT` | ✅ |
-| **Ít nhất** một owner, ít nhất một lĩnh vực (BR2, BR4) | Procedure tạo dự án / bàn giao / rời dự án + trigger chặn xóa | ⏳ B, E |
-| BR7: thành viên, vị trí, task cùng dự án | Trigger `BEFORE INSERT/UPDATE` | ⏳ D, E |
-| BR6, BR13: không vượt `slots` khi duyệt đồng thời | `SELECT … FOR UPDATE` trong `sp_accept_application` + trigger | ⏳ C, E |
-| BR9: quyền owner | Kiểm tra `p_actor_id` trong `sp_` | ⏳ tất cả |
-| Đổi trạng thái kèm ghi lịch sử và đóng vị trí, cùng một giao dịch | `sp_change_project_status` | ⏳ B, C, D |
-| `progress_percent`, `remaining_slots` (thuộc tính suy diễn) | View | ⏳ C, D |
+| **Ít nhất** một owner, ít nhất một lĩnh vực (BR2, BR4) | Procedure tạo dự án / bàn giao / rời dự án + trigger `trg_project_member_bu/_bd`, `trg_*_domain_bd` | ✅ |
+| BR7: thành viên, vị trí, task cùng dự án | Trigger `BEFORE INSERT/UPDATE` | ✅ |
+| BR6, BR13: không vượt `slots` khi duyệt đồng thời | `SELECT … FOR UPDATE` trong `sp_accept_application` + trigger | ✅ |
+| BR9: quyền owner | Kiểm tra `p_actor_id` trong `sp_` | ✅ |
+| Đổi trạng thái kèm ghi lịch sử và đóng vị trí, cùng một giao dịch | `sp_change_project_status` | ✅ |
+| `progress_percent`, `remaining_slots` (thuộc tính suy diễn) | View `v_project_progress`, `v_position_slots`, `v_project_staffing` | ✅ |
 
 **Vì sao không dùng partial unique index?** MariaDB/MySQL không hỗ trợ `CREATE UNIQUE INDEX … WHERE …`. Nhóm thay bằng một cột sinh có giá trị `1` khi dòng cần kiểm tra duy nhất và `NULL` trong mọi trường hợp còn lại. Chỉ mục `UNIQUE` bỏ qua các giá trị `NULL`, nên kết quả tương đương partial index.
 

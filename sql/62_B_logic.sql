@@ -34,22 +34,17 @@ DELIMITER $$
 -- ---------------------------------------------------------------------
 -- TÌM KIẾM (FR05) — chỉ đọc
 -- ---------------------------------------------------------------------
--- sp_search_projects(p_keyword, p_domain_id, p_limit, p_offset)
+-- sp_search_projects(p_keyword, p_domain_id, p_skill_id, p_limit, p_offset)
 --   MATCH(title, description) AGAINST (p_keyword IN BOOLEAN MODE) khi p_keyword khác NULL/rỗng;
 --   lọc theo lĩnh vực nếu p_domain_id khác NULL; có phân trang.
 
--- TODO(B): viết các procedure / trigger trên tại đây
--- =====================================================================
--- GÓI B — Logic: dự án, lĩnh vực, đổi trạng thái dự án
--- Đọc CONVENTIONS.md trước khi viết. Mẫu procedure ở mục 4.
--- =====================================================================
-DELIMITER $$
 
 -- ---------------------------------------------------------------------
 -- PROCEDURE PHỤ (KHÔNG mở transaction) — gói C, E gọi (CONVENTIONS mục 6)
 -- hp_lock_project_for_owner: khóa dòng project (FOR UPDATE) rồi kiểm tra p_actor_id là owner (BR9).
 -- Trả về trạng thái dự án qua p_status.
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS hp_lock_project_for_owner$$
 CREATE PROCEDURE hp_lock_project_for_owner(
     IN  p_project_id INT UNSIGNED,
     IN  p_actor_id   INT UNSIGNED,
@@ -60,7 +55,7 @@ BEGIN
 
   SELECT status INTO p_status FROM project WHERE id = p_project_id FOR UPDATE;
   IF p_status IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dự án không tồn tại';
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Dự án không tồn tại';
   END IF;
 
   SELECT COUNT(*) INTO v_is_owner
@@ -77,6 +72,7 @@ END$$
 -- sp_create_project: tạo dự án + lĩnh vực + owner trong CÙNG transaction
 -- p_domain_ids: chuỗi '1,3,4'
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS sp_create_project$$
 CREATE PROCEDURE sp_create_project(
   IN p_actor_id        INT UNSIGNED,
   IN p_title           VARCHAR(200),
@@ -101,16 +97,16 @@ BEGIN
 
   START TRANSACTION;
     IF NOT EXISTS (SELECT 1 FROM users WHERE id = p_actor_id) THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Người dùng không tồn tại';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Người dùng không tồn tại';
     END IF;
 
     IF p_title IS NULL OR TRIM(p_title) = '' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tiêu đề dự án không được để trống';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Tiêu đề dự án không được để trống';
     END IF;
 
     -- 1. Tạo dự án (created_at = last_activity_at, status mặc định 'planning')
     INSERT INTO project (creator_id, title, description, repository_url, created_at, last_activity_at)
-    VALUES (p_actor_id, TRIM(p_title), IFNULL(p_description, ''), p_repository_url, v_now, v_now);
+    VALUES (p_actor_id, TRIM(p_title), IFNULL(p_description, ''), NULLIF(TRIM(p_repository_url), ''), v_now, v_now);
     SET v_project_id = LAST_INSERT_ID();      -- lấy NGAY sau INSERT project
 
     -- 2. Gắn lĩnh vực; 0 dòng -> BR4
@@ -132,6 +128,7 @@ END$$
 -- ---------------------------------------------------------------------
 -- sp_update_project: chỉ owner
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS sp_update_project$$
 CREATE PROCEDURE sp_update_project(
   IN p_actor_id        INT UNSIGNED,
   IN p_project_id      INT UNSIGNED,
@@ -153,7 +150,7 @@ BEGIN
     -- Khóa project trước (mục 5)
     SELECT status INTO v_status FROM project WHERE id = p_project_id FOR UPDATE;
     IF v_status IS NULL THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dự án không tồn tại';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Dự án không tồn tại';
     END IF;
 
     -- Đọc thường (không FOR UPDATE): project đã bị khóa nên việc bàn giao owner
@@ -168,13 +165,13 @@ BEGIN
     END IF;
 
     IF p_title IS NULL OR TRIM(p_title) = '' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tiêu đề dự án không được để trống';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Tiêu đề dự án không được để trống';
     END IF;
 
     UPDATE project
        SET title            = TRIM(p_title),
            description      = IFNULL(p_description, ''),
-           repository_url   = p_repository_url,
+           repository_url   = NULLIF(TRIM(p_repository_url), ''),
            last_activity_at = NOW()
      WHERE id = p_project_id;
   COMMIT;
@@ -184,6 +181,7 @@ END$$
 -- sp_set_project_domains: thay toàn bộ danh sách lĩnh vực, vẫn >= 1
 -- Thứ tự: kiểm tra -> INSERT mới -> DELETE cũ (để trigger BR4 không chặn nhầm)
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS sp_set_project_domains$$
 CREATE PROCEDURE sp_set_project_domains(
   IN p_actor_id    INT UNSIGNED,
   IN p_project_id  INT UNSIGNED,
@@ -206,7 +204,7 @@ BEGIN
   START TRANSACTION;
     SELECT status INTO v_status FROM project WHERE id = p_project_id FOR UPDATE;
     IF v_status IS NULL THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dự án không tồn tại';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Dự án không tồn tại';
     END IF;
 
     SELECT user_id INTO v_owner
@@ -242,6 +240,7 @@ END$$
 -- ---------------------------------------------------------------------
 -- sp_change_project_status
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS sp_change_project_status$$
 CREATE PROCEDURE sp_change_project_status(
   IN p_actor_id    INT UNSIGNED,
   IN p_project_id  INT UNSIGNED,
@@ -262,7 +261,7 @@ BEGIN
     -- 1. Khóa project (đầu thứ tự khóa)
     SELECT status INTO v_old_status FROM project WHERE id = p_project_id FOR UPDATE;
     IF v_old_status IS NULL THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Dự án không tồn tại';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Dự án không tồn tại';
     END IF;
 
     -- 2. Quyền owner (BR9) — đọc thường, lý do như sp_update_project
@@ -277,10 +276,10 @@ BEGIN
     -- 3. Kiểm tra trạng thái mới
     IF p_new_status IS NULL
        OR p_new_status NOT IN ('planning','active','paused','completed','cancelled') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Trạng thái mới không hợp lệ';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Trạng thái mới không hợp lệ';
     END IF;
     IF p_new_status = v_old_status THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Trạng thái mới phải khác trạng thái hiện tại';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FR03: Trạng thái mới phải khác trạng thái hiện tại';
     END IF;
 
     -- 4. Cập nhật + ghi lịch sử (gói D)
@@ -300,6 +299,7 @@ END$$
 -- ---------------------------------------------------------------------
 -- TRIGGER BR4: không để skill / project mất lĩnh vực cuối cùng
 -- ---------------------------------------------------------------------
+DROP TRIGGER IF EXISTS trg_skill_domain_bd$$
 CREATE TRIGGER trg_skill_domain_bd
 BEFORE DELETE ON skill_domain
 FOR EACH ROW
@@ -310,6 +310,7 @@ BEGIN
   END IF;
 END$$
 
+DROP TRIGGER IF EXISTS trg_project_domain_bd$$
 CREATE TRIGGER trg_project_domain_bd
 BEFORE DELETE ON project_domain
 FOR EACH ROW
@@ -322,10 +323,15 @@ END$$
 
 -- ---------------------------------------------------------------------
 -- sp_search_projects (FR05) — chỉ đọc, không transaction
+--   Tìm theo từ khóa (FULLTEXT, kèm LIKE để vẫn tìm được từ ngắn 1–2 chữ cái như "số",
+--   vì InnoDB bỏ qua token ngắn hơn innodb_ft_min_token_size = 3), lọc theo lĩnh vực và
+--   theo kỹ năng mà các vị trí của dự án yêu cầu (FR05: "từ khóa, lĩnh vực và kỹ năng").
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS sp_search_projects$$
 CREATE PROCEDURE sp_search_projects(
   IN p_keyword    VARCHAR(200),
   IN p_domain_id  INT UNSIGNED,
+  IN p_skill_id   INT UNSIGNED,
   IN p_limit      INT,
   IN p_offset     INT
 )
@@ -342,14 +348,51 @@ BEGIN
          p.created_at, p.last_activity_at,
          (SELECT GROUP_CONCAT(d.name ORDER BY d.name SEPARATOR ', ')
             FROM project_domain pd JOIN domain d ON d.id = pd.domain_id
-           WHERE pd.project_id = p.id) AS domains
+           WHERE pd.project_id = p.id) AS domains,
+         (SELECT u.full_name FROM project_member pm JOIN users u ON u.id = pm.user_id
+           WHERE pm.project_id = p.id AND pm.role = 'owner' AND pm.left_at IS NULL) AS owner_name,
+         (SELECT COUNT(*) FROM positions po
+           WHERE po.project_id = p.id AND po.status = 'open') AS open_positions,
+         IF(v_kw IS NULL, NULL,
+            ROUND(MATCH(p.title, p.description) AGAINST (v_kw IN BOOLEAN MODE), 4)) AS relevance
     FROM project p
-   WHERE (v_kw IS NULL OR MATCH(p.title, p.description) AGAINST (v_kw IN BOOLEAN MODE))
+   WHERE (v_kw IS NULL
+          OR MATCH(p.title, p.description) AGAINST (v_kw IN BOOLEAN MODE) > 0
+          OR p.title       LIKE CONCAT('%', v_kw, '%')
+          OR p.description LIKE CONCAT('%', v_kw, '%'))
      AND (p_domain_id IS NULL OR EXISTS (SELECT 1 FROM project_domain pd2
                                           WHERE pd2.project_id = p.id
                                             AND pd2.domain_id = p_domain_id))
-   ORDER BY p.last_activity_at DESC, p.id DESC
+     AND (p_skill_id IS NULL OR EXISTS (SELECT 1 FROM positions po2
+                                          JOIN position_skill_requirement r ON r.position_id = po2.id
+                                         WHERE po2.project_id = p.id
+                                           AND r.skill_id = p_skill_id))
+   ORDER BY relevance DESC, p.last_activity_at DESC, p.id DESC
    LIMIT v_limit OFFSET v_offset;
+END$$
+
+-- FR03/FR10: xem chi tiết một dự án — thông tin chung + tiến độ (D) + chỗ trống từng vị trí (C). Chỉ đọc.
+DROP PROCEDURE IF EXISTS sp_project_detail$$
+CREATE PROCEDURE sp_project_detail(IN p_project_id INT UNSIGNED)
+BEGIN
+  SELECT p.id AS project_id, p.title, p.description, p.status, p.repository_url,
+         c.full_name AS nguoi_tao,
+         (SELECT u.full_name FROM project_member pm JOIN users u ON u.id = pm.user_id
+           WHERE pm.project_id = p.id AND pm.role = 'owner' AND pm.left_at IS NULL) AS owner_hien_tai,
+         (SELECT GROUP_CONCAT(d.name ORDER BY d.name SEPARATOR ', ')
+            FROM project_domain pd JOIN domain d ON d.id = pd.domain_id
+           WHERE pd.project_id = p.id) AS linh_vuc,
+         v.total_tasks, v.done_tasks, v.tien_do,
+         p.created_at, p.last_activity_at
+    FROM project p
+    JOIN users c ON c.id = p.creator_id
+    LEFT JOIN v_project_progress v ON v.project_id = p.id
+   WHERE p.id = p_project_id;
+
+  SELECT position_id, title, status, slots, filled, remaining_slots, tinh_trang
+    FROM v_position_slots
+   WHERE project_id = p_project_id
+   ORDER BY position_id;
 END$$
 
 DELIMITER ;

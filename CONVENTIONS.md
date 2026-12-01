@@ -112,7 +112,8 @@ Các gói gọi lẫn nhau **chỉ qua những procedure và view dưới đây*
 | C | `hp_close_open_positions(p_project_id)` | B (dự án completed/cancelled) |
 | D | `hp_log_status_change(p_project_id, p_actor_id, p_old_status, p_new_status, p_note)` | B |
 | D | `hp_end_task_assignments(p_project_id, p_user_id)` | E (rời dự án) |
-| D | `v_project_progress(project_id, title, total_tasks, done_tasks, progress_percent)` | demo |
+| D | `v_project_progress(project_id, title, total_tasks, done_tasks, progress_percent, tien_do)` | B (chi tiết dự án), demo |
+| E | `v_project_staffing(project_id, title, so_thanh_vien, so_nguoi_dam_nhiem, tong_cho, da_dam_nhiem, con_trong)` | demo (FR10) |
 | E | `hp_add_or_restore_member(p_project_id, p_user_id, p_role)` | B (tạo dự án), C (duyệt đơn) |
 | E | `hp_assign_position(p_user_id, p_position_id)` | C (duyệt đơn) |
 | B | `hp_lock_project_for_owner(p_project_id, p_actor_id, OUT p_status)`: khóa dòng `project` rồi kiểm tra owner (BR9) | C, D, E |
