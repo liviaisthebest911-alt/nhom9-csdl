@@ -36,7 +36,8 @@ nhom9-csdl/
 │   ├── action.php                 # mọi thao tác ghi: bảng act -> sp_ (chia theo gói A–E)
 │   ├── login.php, register.php, index.php, profile.php
 │   ├── projects.php, project.php, position.php
-│   └── style.css
+│   ├── style.css
+│   └── README.md                  # hướng dẫn chạy web trên Windows + XAMPP
 └── tests/
     ├── test_schema_constraints.sql   # 12 ràng buộc mức schema (12 dòng ERROR là đúng)
     ├── test_scenarios.sql            # 3 tình huống liên gói, tự chấm PASS/FAIL (49 kiểm tra)
@@ -98,6 +99,8 @@ Bản web chỉ là lớp hiển thị: mọi thao tác ghi đều `CALL sp_...`
    C:\xampp\php\php.exe -S localhost:8000 -t web
    ```
 3. Mở <http://localhost:8000>, đăng nhập bằng một tài khoản demo (trang đăng nhập có liệt kê), mật khẩu `123456`.
+
+Hướng dẫn chi tiết cho Windows, kể cả xử lý lỗi thường gặp: [`web/README.md`](web/README.md).
 
 Mặc định kết nối `root` không mật khẩu tới `nhom9_csdl` trên `127.0.0.1:3306` (cấu hình XAMPP). Khác thì đặt biến môi trường `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, `DB_NAME` trước khi chạy lệnh trên. Không cần Internet: CSS viết sẵn trong `web/style.css`.
 

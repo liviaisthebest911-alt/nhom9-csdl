@@ -18,10 +18,18 @@ function db(): PDO {
     static $pdo = null;
     global $DB_HOST, $DB_PORT, $DB_NAME, $DB_USER, $DB_PASS;
     if ($pdo === null) {
-        $pdo = new PDO("mysql:host=$DB_HOST;port=$DB_PORT;dbname=$DB_NAME;charset=utf8mb4",
-                       $DB_USER, $DB_PASS,
-                       [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+        try {
+            $pdo = new PDO("mysql:host=$DB_HOST;port=$DB_PORT;dbname=$DB_NAME;charset=utf8mb4",
+                           $DB_USER, $DB_PASS,
+                           [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+        } catch (PDOException $e) {
+            // Không nối được DB: báo rõ ràng thay vì trang lỗi PHP (xem web/README.md mục 6)
+            http_response_code(500);
+            exit('<meta charset="utf-8"><h2>Không kết nối được tới database</h2><p>' . h($e->getMessage())
+               . "</p><p>Kiểm tra: MySQL đã bật trong XAMPP chưa, đã dựng DB <code>$DB_NAME</code> bằng sql/00_run_all.sql chưa, "
+               . 'mật khẩu root có khác rỗng không. Xem <b>web/README.md</b>, mục 6.</p>');
+        }
     }
     return $pdo;
 }
