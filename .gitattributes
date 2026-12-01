@@ -2,3 +2,4 @@
 *.sql text
 *.md text
 *.pdf binary
+*.bat text eol=crlf
