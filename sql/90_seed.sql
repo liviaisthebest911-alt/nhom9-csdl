@@ -85,7 +85,20 @@ UPDATE project
 -- [C] positions (id 1–9) + position_skill_requirement + application (id 1–20)
 -- TODO(C): mỗi dự án 2–3 vị trí; có 1 vị trí chỉ còn 1 chỗ để demo duyệt đồng thời
 -- ---------------------------------------------------------------------
-
+INSERT INTO application (id, position_id, applicant_id, processed_by, message, status, applied_at, decided_at) VALUES
+ (1,  2, 4,  2,    'Mình làm React 2 năm, đã có sản phẩm cá nhân.',      'accepted',  @now - INTERVAL 36 DAY, @now - INTERVAL 34 DAY),
+ (2,  1, 8,  2,    'Mình làm backend và DevOps, quen Docker.',            'accepted',  @now - INTERVAL 31 DAY, @now - INTERVAL 29 DAY),
+ (3,  3, 9,  2,    'Mình thiết kế đồ họa, muốn thử UI/UX.',               'accepted',  @now - INTERVAL 38 DAY, @now - INTERVAL 37 DAY),
+ (4,  3, 3,  2,    'Mình có 3 năm kinh nghiệm Figma.',                    'accepted',  @now - INTERVAL 21 DAY, @now - INTERVAL 19 DAY),
+ (5,  1, 7,  NULL, 'Mình mới học Java, rất muốn tham gia.',               'pending',   @now - INTERVAL 2 DAY,  NULL),
+ (6,  1, 11, NULL, 'Mình mạnh SQL, có thể hỗ trợ phần dữ liệu.',          'pending',   @now - INTERVAL 1 DAY,  NULL),
+ (7,  2, 7,  2,    'Mình biết React cơ bản.',                             'rejected',  @now - INTERVAL 37 DAY, @now - INTERVAL 35 DAY),
+ (8,  4, 10, 3,    'Mình là content writer.',                             'accepted',  @now - INTERVAL 4 DAY,  @now - INTERVAL 3 DAY),
+ (9,  6, 5,  NULL, 'Mình chạy quảng cáo Facebook cho 3 shop online.',     'pending',   @now - INTERVAL 2 DAY,  NULL),
+ (10, 5, 9,  NULL, 'Mình dùng Photoshop thành thạo.',                     'pending',   @now - INTERVAL 1 DAY,  NULL),
+ (11, 4, 4,  NULL, 'Mình muốn thử viết nội dung.',                        'withdrawn', @now - INTERVAL 4 DAY,  NULL),
+ (12, 8, 2,  6,    'Mình muốn học thêm về ML.',                           'rejected',  @now - INTERVAL 45 DAY, @now - INTERVAL 44 DAY),
+ (13, 4, 5,  NULL, 'Mình viết content và làm SEO.',                       'pending',   @now - INTERVAL 1 DAY,  NULL);
 -- ---------------------------------------------------------------------
 -- [D] task (id 1–30) + task_assignment + project_status_history
 -- TODO(D): P1 có vài task done để tiến độ khác 0%; P2 chưa có task ("Chưa có dữ liệu")
