@@ -37,7 +37,7 @@ CALL sp_set_user_skill((SELECT id FROM users WHERE email = 'demo.gv@demo.vn'), 3
 CALL sp_view_profile((SELECT id FROM users WHERE email = 'demo.gv@demo.vn'));
 
 
--- ===== KHỐI 6 — [B] Owner (user 2, Nguyễn Văn An) tạo dự án =====
+-- ===== KHỐI 6 — [B] Owner (user 2, Trần Lê Thảo Linh) tạo dự án =====
 -- Nói: "Tạo dự án bắt buộc có ít nhất một lĩnh vực (BR4); người tạo tự động thành owner."
 CALL sp_create_project(2, 'Đặt lịch phòng lab (demo trình bày)', 'Mục tiêu: đặt lịch phòng lab online. Cần hỗ trợ: phân tích dữ liệu sử dụng phòng.', NULL, '1,4');
 

@@ -132,7 +132,8 @@ MariaDB không kiểm tra procedure được gọi bên trong có tồn tại ha
 | positions | 1–9 | C |
 | application | 1–20 | C |
 | task | 1–30 | D |
-| Dữ liệu trong `tests/` | ≥ 900, luôn ROLLBACK | ai cũng dùng |
+| Dữ liệu demo cho web (`95_demo_data.sql`) | users 12–24, skill 16–26, domain 5–7, project 4–11, positions 10–28, application 14–44, task 5–33 | chung |
+| Dữ liệu trong `tests/` | ≥ 900 (`test_scenarios`, `test_logic` COMMIT dữ liệu thử nên muốn chạy lại phải dựng lại DB) | ai cũng dùng |
 
 Mật khẩu demo của mọi tài khoản: `123456`.
 

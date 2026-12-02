@@ -25,5 +25,7 @@ SOURCE sql/65_E_logic.sql;
 
 -- 3. Dữ liệu mẫu
 SOURCE sql/90_seed.sql;
+-- Dữ liệu demo bổ sung cho bản web (chỉ thêm ID mới, không đụng dữ liệu tests/ dùng)
+SOURCE sql/95_demo_data.sql;
 
 SELECT 'OK: nhom9_csdl da duoc dung lai' AS ket_qua;

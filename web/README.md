@@ -19,7 +19,12 @@ Không cần cài thêm gì ngoài XAMPP, không cần Internet.
 ## 2. Bật MySQL và dựng database
 
 1. Mở **XAMPP Control Panel**, bấm **Start** ở dòng **MySQL** (không cần bật Apache).
-2. Dựng lại database `nhom9_csdl` (lệnh này **xóa** DB cũ và nạp lại dữ liệu mẫu):
+2. Kiểm tra máy đã có database `nhom9_csdl` chưa:
+   ```bat
+   C:\xampp\mysql\bin\mysql -u root -e "SHOW DATABASES LIKE 'nhom9_csdl';"
+   ```
+   **Nếu đã có thì bỏ qua lệnh dựng DB dưới đây**, hoặc sao lưu trước theo [README chính, mục 5.4](../README.md#54-sao-lưu-và-khôi-phục).
+3. Chưa có thì dựng database `nhom9_csdl` (lệnh này **xóa** DB cũ nếu có và nạp lại dữ liệu mẫu):
    ```bat
    C:\xampp\mysql\bin\mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"
    ```
@@ -37,22 +42,30 @@ Mở trình duyệt vào **<http://localhost:8000>**.
 
 ## 4. Đăng nhập
 
-Mật khẩu của mọi tài khoản demo là `123456`. Trang đăng nhập có liệt kê đủ 10 tài khoản; hay dùng nhất:
+Mật khẩu của mọi tài khoản demo là `123456`. Trang đăng nhập có **8 tài khoản bấm-là-vào** (bấm thẻ là đăng nhập luôn), kèm vai trò của từng người trong dữ liệu mẫu:
 
 | Email | Vai trò trong dữ liệu mẫu |
 |---|---|
-| `an.nguyen@demo.vn` | Owner dự án 1 "Hệ thống quản lý thư viện" |
-| `binh.tran@demo.vn` | Owner dự án 2 "Chiến dịch truyền thông tình nguyện" |
-| `em.hoang@demo.vn` | Owner dự án 3 "Phân tích dữ liệu khảo sát sinh viên" (đang có cảnh báo đình trệ) |
-| `cuong.le@demo.vn` | Thành viên, dùng để thử ứng tuyển |
+| `thaolinh.tran@demo.vn` | Owner dự án 1 "Hệ thống quản lý thư viện" (có 2 đơn chờ duyệt) và dự án "Chatbot hỗ trợ tuyển sinh" |
+| `thaolinh.hoang@demo.vn` | Owner dự án 2 "Chiến dịch truyền thông tình nguyện" |
+| `nhatlinh.tran@demo.vn` | Owner dự án 3 "Phân tích dữ liệu khảo sát sinh viên" (đang có cảnh báo đình trệ) |
+| `nguyet.vu@demo.vn` | Thành viên 2 dự án, dùng để thử ứng tuyển |
+| `gialinh.thai@demo.vn` | Đang được mời nhận bàn giao owner dự án 2 |
+| `khoi.ngo@demo.vn` | Ứng viên mới, nhiều đơn đang chờ |
+| `kien.phan@demo.vn` | Owner "Ứng dụng tìm phòng trọ sinh viên" — bảng công việc nhiều việc nhất, có việc quá hạn |
+| `oanh.mai@demo.vn` | Owner "Nền tảng học tiếng Anh cho học sinh vùng cao" |
+
+Dữ liệu demo (`sql/95_demo_data.sql`) có 24 người dùng, 11 dự án ở đủ 5 trạng thái, 28 vị trí, 44 đơn ứng tuyển trải đều 3 tháng gần đây và 33 công việc, nên biểu đồ và bảng đều có số liệu ngay khi mở.
 
 Muốn thao tác hai người cùng lúc (một người nộp đơn, một người duyệt) thì mở thêm **một cửa sổ ẩn danh** (`Ctrl + Shift + N`) và đăng nhập tài khoản thứ hai ở đó.
 
-Kịch bản demo 9 bước nằm ở mục **"Chạy bản web demo"** trong [README chính](../README.md).
+Kịch bản demo 9 bước và bảng các màn hình nằm ở mục **"Chạy bản web demo"** trong [README chính](../README.md).
+
+**Mẹo khi thuyết trình:** mọi thao tác ghi là một `CALL sp_...`; khi CSDL chặn, góc phải dưới hiện khung đỏ *CSDL đã chặn thao tác* kèm mã luật (`BR6`, `FR08`…). Rê chuột lên huy hiệu trạng thái để thấy giá trị gốc trong CSDL (vd `status = 'in_progress'`). Phím `/` nhảy tới ô tìm kiếm.
 
 ## 5. Demo lại từ đầu
 
-Dữ liệu tạo trên web được lưu thật vào DB. Muốn về lại dữ liệu mẫu ban đầu: tắt web (`Ctrl + C`), chạy lại lệnh ở bước 2, rồi chạy lại lệnh ở bước 3.
+Dữ liệu tạo trên web được lưu thật vào DB. Muốn về lại dữ liệu mẫu ban đầu: tắt web (`Ctrl + C`), **sao lưu DB hiện tại** theo [README chính, mục 5.4](../README.md#54-sao-lưu-và-khôi-phục), chạy lại lệnh dựng DB ở mục 2, rồi chạy lại lệnh ở mục 3. Lệnh dựng DB **xóa toàn bộ dữ liệu đang có**, xem [README chính, mục 5.5](../README.md#55-import-lại-khi-đã-có-database).
 
 ## 6. Lỗi thường gặp
 
@@ -96,3 +109,15 @@ Nếu thích dùng Apache thay cho lệnh `php -S`:
 3. Mở <http://localhost/nhom9>.
 
 Cách này không đọc biến môi trường ở mục 7; nếu cần đổi kết nối thì sửa giá trị mặc định ở đầu file `lib.php` trong bản đã chép. Mỗi lần sửa code trong repo phải chép lại, nên khi đang phát triển nên dùng cách ở bước 3.
+
+## 9. Chạy trên XAMPP cho Linux
+
+XAMPP cho Linux cài ở `/opt/lampp`. Bật MySQL bằng `sudo /opt/lampp/lampp startmysql`, rồi từ thư mục gốc repo:
+
+```bash
+/opt/lampp/bin/mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"
+/opt/lampp/bin/php -S localhost:8000 -t web
+```
+
+Biến môi trường ở mục 7 dùng như trên Windows, ví dụ `DB_PORT=3307 /opt/lampp/bin/php -S localhost:8000 -t web`.
+
