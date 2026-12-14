@@ -1,10 +1,7 @@
 /* =====================================================================
    base.css — font, token màu/chữ/khoảng cách, reset, kiểu chữ cơ bản.
-   Hệ thiết kế "tờ giấy trên mặt bàn": nền xám lạnh, một tấm sheet trắng
-   chứa nội dung; cấu trúc bằng chữ và đường kẻ mảnh, không đóng khung
-   mọi thứ. Màu nhấn duy nhất: xanh cổ vịt — cho nút chính, mục đang chọn,
-   tiến độ. Một họ chữ (Be Vietnam Pro), số dùng chữ số đều cột.
-   Mono chỉ dành cho thứ thật sự là mã: mã luật BR/FR, tên bảng, phím tắt.
+   CoLab: không gian cộng tác sáng, xanh mực làm màu hành động.
+   Font tiếng Việt đóng gói sẵn; màu trạng thái độc lập với màu thương hiệu.
    ===================================================================== */
 @font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-display: swap; src: url(../fonts/be-vietnam-pro-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-display: swap; src: url(../fonts/be-vietnam-pro-latin-500-normal.woff2) format("woff2"); }
@@ -22,12 +19,12 @@
 
 :root {
   /* Mặt bàn, tấm sheet, vùng phụ */
-  --desk: #eff0f2; --surface: #fff; --subtle: #f6f7f8; --subtle-2: #eceef1;
+  --desk: #f7f8f9; --surface: #fff; --subtle: #f3f5f6; --subtle-2: #eaf0f2;
   --line: #e2e4e8; --line-2: #eef0f2; --line-strong: #cdd1d7;
   /* Chữ: bốn bậc */
-  --ink: #15171c; --ink-2: #3b404b; --muted: #687080; --faint: #9aa0aa;
-  /* Màu nhấn: xanh cổ vịt */
-  --accent: #0d6870; --accent-600: #094f56; --accent-50: #ebf4f4; --accent-100: #cde3e3;
+  --ink: #233342; --ink-2: #425360; --muted: #657581; --faint: #71808a;
+  /* Màu thương hiệu xanh mực */
+  --accent: #285b78; --accent-600: #1d465f; --accent-50: #edf3f6; --accent-100: #c9dbe5;
   /* Màu ngữ nghĩa — chỉ cho chấm trạng thái, biểu đồ, cảnh báo */
   --green: #2f855a; --blue: #4069ad; --amber: #b7791f; --red: #c0392b; --ink-dot: #4a505c;
   --red-50: #fcf1ef; --red-100: #f3d3ce; --amber-50: #fcf6ea; --amber-100: #f1e0bd;
@@ -41,7 +38,7 @@
   /* Bo góc theo cấp: sheet > khối > điều khiển > nhãn */
   --r-sheet: 14px; --radius: 10px; --radius-sm: 7px; --r-xs: 5px;
   --shadow-pop: 0 18px 44px -18px rgba(21, 23, 28, .28), 0 2px 6px rgba(21, 23, 28, .06);
-  --sidebar-w: 240px;
+  --sidebar-w: 244px;
   --font: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --ease: cubic-bezier(.2, .7, .2, 1);

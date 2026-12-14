@@ -27,26 +27,27 @@ if ($st !== '') $rows = array_values(array_filter($rows, fn($r) => $r['status'] 
 $filtered = $kw !== '' || $dom !== '' || $sk !== '' || $st !== '';
 
 page_start('Dự án', 'projects');
-page_head('Dự án', $view === 'mine' ? 'Các dự án bạn đang hoặc đã từng tham gia.' : 'Khám phá dự án đa ngành, lọc theo từ khóa, lĩnh vực và kỹ năng cần (FR05).',
+echo '<section class="work-page projects-page">';
+page_head('Dự án', $view === 'mine' ? 'Các dự án bạn đang hoặc đã từng tham gia.' : 'Tìm một đội nhóm. Góp thêm một thế mạnh.',
     '<button class="btn btn-primary" data-open="dlg-new-project">' . icon('plus') . 'Tạo dự án</button>'); ?>
 
-<div class="toolbar">
+<div class="toolbar page-tabs">
   <div class="seg">
     <a href="projects.php" class="<?= $view === 'all' ? 'on' : '' ?>">Khám phá</a>
     <a href="projects.php?view=mine" class="<?= $view === 'mine' ? 'on' : '' ?>">Dự án của tôi <em><?= count($myRole) ?></em></a>
   </div>
 </div>
 
-<form class="filters card" method="get">
+<form class="filters browse-filters" method="get">
   <?php if ($view === 'mine'): ?><input type="hidden" name="view" value="mine"><?php endif; ?>
   <?php if ($view === 'all'): ?>
-  <label class="f-grow"><span><?= icon('search') ?></span><input name="kw" value="<?= h($kw) ?>" placeholder="Từ khóa trong tên hoặc mô tả…"></label>
+  <label class="f-grow"><span><?= icon('search') ?></span><input name="kw" aria-label="Tìm dự án theo tên hoặc mô tả" value="<?= h($kw) ?>" placeholder="Từ khóa trong tên hoặc mô tả…"></label>
   <select name="domain" aria-label="Lĩnh vực"><option value="">Mọi lĩnh vực</option><?= opts($domains, 'id', 'name', $dom) ?></select>
   <select name="skill" aria-label="Kỹ năng cần"><option value="">Mọi kỹ năng cần</option><?= opts($skills, 'id', 'name', $sk) ?></select>
   <?php endif; ?>
   <select name="status" aria-label="Trạng thái"><option value="">Mọi trạng thái</option>
     <?php foreach (STATUS['project'] as $k => [$label]): ?><option value="<?= $k ?>" <?= $st === $k ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
-  <button class="btn btn-dark"><?= icon('filter') ?>Lọc</button>
+  <button class="btn btn-primary"><?= icon('filter') ?>Lọc</button>
   <?php if ($filtered): ?><a class="btn btn-ghost" href="projects.php<?= $view === 'mine' ? '?view=mine' : '' ?>">Xóa lọc</a><?php endif; ?>
 </form>
 
@@ -55,7 +56,7 @@ page_head('Dự án', $view === 'mine' ? 'Các dự án bạn đang hoặc đã 
 <?php if (!$rows): ?>
   <div class="card"><?= empty_state('Không tìm thấy dự án phù hợp', 'Thử từ khóa khác hoặc bỏ bớt bộ lọc.', 'search') ?></div>
 <?php else: ?>
-<div class="cards">
+<div class="cards project-catalog">
   <?php foreach ($rows as $p): $pg = $progress[$p['id']] ?? ['total_tasks' => 0, 'done_tasks' => 0, 'progress_percent' => null];
         $role = $p['role'] ?? ($myRole[$p['id']] ?? null); $left = !empty($p['left_at']); ?>
     <a class="pcard<?= $left ? ' is-dim' : '' ?>" href="project.php?id=<?= (int)$p['id'] ?>">
@@ -64,8 +65,8 @@ page_head('Dự án', $view === 'mine' ? 'Các dự án bạn đang hoặc đã 
       <h3><?= h($p['title']) ?></h3>
       <p class="clamp"><?= h($p['description']) ?></p>
       <div class="chips"><?= chips($p['domains']) ?></div>
-      <div class="pcard-progress"><span><?= (int)$pg['done_tasks'] ?>/<?= (int)$pg['total_tasks'] ?> việc</span>
-        <b><?= $pg['progress_percent'] === null ? 'Chưa có dữ liệu' : (float)$pg['progress_percent'] . '%' ?></b></div>
+      <div class="pcard-progress"><span>Tiến độ <strong><?= (int)$pg['done_tasks'] ?>/<?= (int)$pg['total_tasks'] ?></strong> việc</span>
+        <b><?= $pg['progress_percent'] === null ? 'Chưa có công việc' : (float)$pg['progress_percent'] . '%' ?></b></div>
       <?= meter((int)$pg['done_tasks'], (int)$pg['total_tasks']) ?>
       <div class="pcard-foot">
         <span class="person"><?= avatar($p['owner_name'], 0, 'xs') ?><span><?= h($p['owner_name']) ?></span></span>
@@ -77,4 +78,4 @@ page_head('Dự án', $view === 'mine' ? 'Các dự án bạn đang hoặc đã 
 </div>
 <?php endif; ?>
 
-<?php project_create_dialog(); page_end();
+<?php project_create_dialog(); echo '</section>'; page_end();

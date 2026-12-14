@@ -100,11 +100,11 @@ function is_member(int $project_id): bool {
 // ---------------------------------------------------------------------
 // Hiển thị: nhãn trạng thái, avatar, thời gian
 // ---------------------------------------------------------------------
-// Logo: hai nửa vòng nối nhau = "kết nối" người với dự án
-const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6.5 16a9.5 9.5 0 0 1 16.2-6.7M25.5 16a9.5 9.5 0 0 1-16.2 6.7" stroke="currentColor" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="22.7" cy="9.3" r="2.6" fill="currentColor"/><circle cx="9.3" cy="22.7" r="2.6" fill="currentColor"/></svg>';
+// Logo C–L: hai nét chữ ghép lại, xanh mực và cam.
+const LOGO = '<svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M33 10H22C13.2 10 6 17.2 6 26s7.2 16 16 16h11V31H22a5 5 0 0 1 0-10h11V10Z" fill="#233e57"/><path d="M28 6h11v19h8v11H28V6Z" fill="#df754d"/></svg>';
 
-// Favicon cùng hình logo, nền xanh cổ vịt
-const FAVICON = '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'%3E%3Crect width=\'32\' height=\'32\' rx=\'7\' fill=\'%230d6870\'/%3E%3Cpath d=\'M6.5 16a9.5 9.5 0 0 1 16.2-6.7M25.5 16a9.5 9.5 0 0 1-16.2 6.7\' stroke=\'white\' stroke-width=\'3.4\' fill=\'none\' stroke-linecap=\'round\'/%3E%3C/svg%3E">';
+// Bản SVG độc lập cùng hình logo, dùng cho favicon và xuất thiết kế.
+const FAVICON = '<link rel="icon" type="image/svg+xml" href="assets/colab-mark.svg">';
 
 const STATUS = [
     'project'  => ['planning' => ['Lên kế hoạch', 'blue'], 'active' => ['Đang hoạt động', 'green'], 'paused' => ['Tạm dừng', 'amber'],
@@ -419,7 +419,7 @@ function page_start(string $title, string $nav = ''): void {
                               JOIN project_member pm ON pm.project_id = po.project_id AND pm.user_id = ? AND pm.role = 'owner' AND pm.left_at IS NULL
                              WHERE a.status = 'pending'", [$me])[0]['n'] ?? 0);
     $NAV = [
-        'dashboard'    => ['index.php', 'dashboard', 'Tổng quan', 0],
+        'dashboard'    => ['index.php', 'dashboard', 'Bàn làm việc', 0],
         'projects'     => ['projects.php', 'folder', 'Dự án', 0],
         'positions'    => ['positions.php', 'briefcase', 'Vị trí tuyển', 0],
         'applications' => ['applications.php', 'inbox', 'Đơn ứng tuyển', $pendingReview],
@@ -433,13 +433,15 @@ function page_start(string $title, string $nav = ''): void {
 <link href="style.css" rel="stylesheet">
 <script src="app.js" defer></script>
 </head><body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
 <div class="app">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="index.php"><span class="logo"><?= LOGO ?></span>
-      <span><b>CoLab</b><small>Kết nối dự án, Nhóm 9</small></span></a>
-    <nav class="nav">
+      <span><b>CoLab</b><small>Không gian cộng tác</small></span></a>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <span class="nav-label">Không gian làm việc</span>
       <?php foreach ($NAV as $k => [$href, $ic, $label, $count]): ?>
-        <a href="<?= $href ?>" class="nav-item<?= $k === $nav ? ' active' : '' ?>"><?= icon($ic) ?><span><?= h($label) ?></span><?= $count ? '<em>' . $count . '</em>' : '' ?></a>
+        <a href="<?= $href ?>" class="nav-item<?= $k === $nav ? ' active' : '' ?>"<?= $k === $nav ? ' aria-current="page"' : '' ?>><?= icon($ic) ?><span><?= h($label) ?></span><?= $count ? '<em>' . $count . '</em>' : '' ?></a>
       <?php endforeach; ?>
     </nav>
     <details class="db-note"><summary><?= icon('database') ?>Luật nằm trong CSDL</summary>
@@ -476,7 +478,7 @@ function page_start(string $title, string $nav = ''): void {
         </details>
       </div>
     </header>
-    <main class="content">
+    <main class="content" id="main-content">
 <?php render_flash();
 }
 
@@ -495,18 +497,24 @@ function auth_start(string $title): void { ?><!doctype html>
 <title><?= h($title) ?> · CoLab Nhóm 9</title><?= FAVICON ?><link href="style.css" rel="stylesheet"><script src="app.js" defer></script></head>
 <body class="auth-body"><div class="auth">
   <section class="auth-hero">
-    <a class="brand" href="login.php"><span class="logo"><?= LOGO ?></span><span><b>CoLab</b><small>Kết nối dự án, Nhóm 9</small></span></a>
+    <a class="brand" href="login.php"><span class="logo"><?= LOGO ?></span><span><b>CoLab</b><small>Không gian cộng tác</small></span></a>
     <div class="hero-copy">
-      <h2>Tìm đúng người.<br>Làm đúng việc.<br>Theo dõi đến khi xong.</h2>
-      <p>Nền tảng kết nối nhân sự và quản lý cộng tác dự án đa ngành — bản demo cho bài tập lớn Cơ sở dữ liệu.</p>
+      <h2>Ý tưởng của bạn.<br>Đồng đội của chúng ta.</h2>
+      <p>Kết nối những kỹ năng khác nhau để cùng làm nên một dự án. Tìm đồng đội, chia sẻ công việc và tiến về phía trước.</p>
+      <div class="collab-art" role="img" aria-label="Minh họa các thành viên thiết kế, lập trình và dữ liệu cùng kết nối trong một dự án">
+        <svg class="collab-lines" viewBox="0 0 480 240" aria-hidden="true"><path d="M95 55C95 120 240 65 240 120S390 140 390 190M370 45C300 45 310 120 240 120S95 150 95 200" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6"/></svg>
+        <span class="collab-person person-design"><span class="collab-symbol"><?= icon('edit') ?></span>Thiết kế</span>
+        <span class="collab-person person-code"><span class="collab-symbol"><?= icon('code') ?></span>Lập trình</span>
+        <span class="collab-center"><?= LOGO ?><b>Cùng một mục tiêu</b><small>Mỗi người một thế mạnh</small></span>
+        <span class="collab-person person-data"><span class="collab-symbol"><?= icon('chart') ?></span>Dữ liệu</span>
+        <span class="collab-done"><?= icon('check') ?>Cùng nhau hoàn thành</span>
+      </div>
       <ul class="hero-list">
-        <li><?= icon('target') ?>Gợi ý vị trí theo kỹ năng và mức độ phù hợp</li>
-        <li><?= icon('shield') ?>Duyệt đơn đồng thời không vượt chỗ (BR6, BR13)</li>
-        <li><?= icon('tasks') ?>Bảng công việc, tiến độ và cảnh báo đình trệ</li>
-        <li><?= icon('repeat') ?>Bàn giao owner an toàn, luôn còn đúng một owner</li>
+        <li><?= icon('target') ?>Tìm vị trí phù hợp với kỹ năng</li>
+        <li><?= icon('tasks') ?>Theo dõi công việc cùng đội nhóm</li>
       </ul>
     </div>
-    <div class="hero-foot"><?= icon('database') ?>MariaDB với 16 bảng BCNF; ràng buộc, trigger và procedure giữ mọi luật.</div>
+    <div class="hero-foot"><?= icon('users') ?>CoLab · Dự án học phần Cơ sở dữ liệu · Nhóm 9</div>
   </section>
   <section class="auth-panel">
 <?php render_flash();

@@ -3,7 +3,6 @@ require __DIR__ . '/lib.php';
 $me = require_login();
 // Bảng điều khiển: dự án của tôi (E, D), gợi ý vị trí (A — FR05), đơn của tôi (C — FR06),
 // bàn giao gửi tới tôi (E — FR12), thống kê toàn nền tảng (chỉ SELECT trên bảng/view).
-$name = q('SELECT full_name FROM users WHERE id=?', [$me])[0]['full_name'];
 
 $myProjects = q("SELECT m.project_id, p.title, p.status, m.role, m.cac_vi_tri, v.total_tasks, v.done_tasks, v.progress_percent,
                         p.last_activity_at, (SELECT COUNT(*) FROM project_member x WHERE x.project_id = p.id AND x.left_at IS NULL) AS members
@@ -23,10 +22,8 @@ $toReview = (int) q("SELECT COUNT(*) n FROM application a JOIN positions po ON p
                        JOIN project_member pm ON pm.project_id = po.project_id AND pm.user_id = ? AND pm.role = 'owner' AND pm.left_at IS NULL
                       WHERE a.status = 'pending'", [$me])[0]['n'];
 
-$ownerCount = count(array_filter($myProjects, fn($r) => $r['role'] === 'owner'));
 $overdue    = count(array_filter($myTasks, fn($t) => $t['due_date'] && $t['due_date'] < date('Y-m-d')));
 $pendingApps  = count(array_filter($myApps, fn($a) => $a['status'] === 'pending'));
-$goodMatch  = count(array_filter($suggest, fn($s) => is_numeric($s['muc_phu_hop']) && $s['muc_phu_hop'] >= 50));
 
 // Thống kê toàn nền tảng
 $byStatus = array_column(q('SELECT status, COUNT(*) n FROM project GROUP BY status'), 'n', 'status');
@@ -63,38 +60,42 @@ $feed = q("SELECT * FROM (
       FROM project_member pm JOIN users u ON u.id = pm.user_id JOIN project p ON p.id = pm.project_id
   ) x WHERE t <= NOW() ORDER BY t DESC LIMIT 9");
 
-$hour = (int) date('G');
-$greet = $hour < 11 ? 'Chào buổi sáng' : ($hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối');
 $wd = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][(int) date('w')];
-$given = preg_split('/\s+/u', trim($name)); $given = end($given);
+$nextTask = $myTasks[0] ?? null;
 
-// Tóm tắt trong ngày viết thành câu; con số là liên kết tới đúng trang chi tiết.
-$fig = fn(string $href, string $text, string $cls = '') => '<a class="fig' . ($cls ? " $cls" : '') . '" href="' . $href . '">' . h($text) . '</a>';
+// Các liên kết tóm tắt dùng đúng số liệu của tài khoản đang đăng nhập.
 $np = count($myProjects); $nt = count($myTasks);
-$brief = [];
-$brief[] = $np ? 'Bạn đang tham gia ' . $fig('projects.php?view=mine', "$np dự án") . ($ownerCount ? ", làm owner ở $ownerCount dự án" : '') . '.'
-               : 'Bạn chưa tham gia dự án nào — hãy tạo dự án hoặc ứng tuyển một vị trí.';
-$brief[] = $nt ? 'Còn ' . $fig('tasks.php', "$nt việc") . ' chưa xong'
-               . ($overdue ? ', trong đó ' . $fig('tasks.php', "$overdue việc đã quá hạn", 'is-late') : ', không việc nào quá hạn') . '.'
-               : 'Không có việc nào đang chờ bạn.';
-if ($handover)        $brief[] = 'Có ' . $fig('#handover', count($handover) . ' yêu cầu bàn giao owner') . ' đang chờ bạn trả lời.';
-if ($toReview)        $brief[] = $fig('applications.php?view=review', "$toReview đơn ứng tuyển") . ' đang chờ bạn duyệt.';
-elseif ($pendingApps) $brief[] = $fig('applications.php', "$pendingApps đơn") . ' của bạn đang chờ owner phản hồi.';
-elseif ($goodMatch)   $brief[] = 'Có ' . $fig('positions.php?sort=match', "$goodMatch vị trí") . ' khớp từ một nửa kỹ năng của bạn trở lên.';
 
-page_start('Tổng quan', 'dashboard'); ?>
+page_start('Bàn làm việc', 'dashboard'); ?>
 
-<header class="brief">
-  <div>
-    <span class="brief-date"><?= h("$wd, " . date('j') . ' tháng ' . date('n')) ?></span>
-    <h1><?= h("$greet, $given.") ?></h1>
-    <p><?= implode(' ', $brief) ?></p>
-  </div>
-  <div class="page-actions">
-    <a class="btn btn-outline" href="positions.php"><?= icon('search') ?>Tìm vị trí</a>
+<header class="workbench-head">
+  <div><h1>Bàn làm việc<span class="heading-dot" aria-hidden="true">.</span></h1>
+    <p>Dự án đang chạy. Những việc đang chờ.</p></div>
+  <div class="workbench-tools">
+    <time datetime="<?= date('Y-m-d') ?>"><?= h($wd) ?><span><?= date('d / m / Y') ?></span></time>
     <button class="btn btn-primary" data-open="dlg-new-project"><?= icon('plus') ?>Tạo dự án</button>
   </div>
 </header>
+
+<section class="next-up" aria-labelledby="next-up-heading">
+  <div class="next-up-label"><span class="work-pin" aria-hidden="true"></span><h2 id="next-up-heading"><?= $nextTask ? ($nextTask['due_date'] ? 'Việc gần hạn nhất' : 'Việc đang chờ') : 'Một chỗ cho ý tưởng mới' ?></h2></div>
+  <div class="next-up-content">
+    <?php if ($nextTask): ?>
+      <a class="next-up-title" href="project.php?id=<?= (int)$nextTask['pid'] ?>&tab=tasks"><?= h($nextTask['title']) ?></a>
+      <p><?= h($nextTask['ptitle']) ?> <span><?= $nextTask['due_date'] ? 'Hạn ' . date('d/m/Y', strtotime($nextTask['due_date'])) : 'Chưa đặt hạn' ?></span></p>
+    <?php else: ?>
+      <a class="next-up-title" href="positions.php">Tìm một dự án để góp sức</a>
+      <p>Bạn chưa có công việc đang chờ. Khám phá những đội nhóm đang tìm người.</p>
+    <?php endif; ?>
+  </div>
+  <a class="next-up-link" href="<?= $nextTask ? 'project.php?id=' . (int)$nextTask['pid'] . '&tab=tasks' : 'positions.php' ?>" aria-label="<?= $nextTask ? 'Xem bảng công việc của dự án' : 'Khám phá vị trí tuyển' ?>"><?= icon('arrow') ?></a>
+</section>
+
+<nav class="overview-strip" aria-label="Tóm tắt công việc của bạn">
+  <a href="projects.php?view=mine"><span class="overview-icon"><?= icon('folder') ?></span><span><b><?= $np ?></b><small>Dự án tham gia</small></span><?= icon('arrow') ?></a>
+  <a href="tasks.php"><span class="overview-icon"><?= icon('tasks') ?></span><span><b><?= $nt ?></b><small>Việc chưa hoàn thành<?= $overdue ? ' · ' . $overdue . ' quá hạn' : '' ?></small></span><?= icon('arrow') ?></a>
+  <a href="applications.php<?= $toReview ? '?view=review' : '' ?>"><span class="overview-icon"><?= icon('inbox') ?></span><span><b><?= $toReview ?: $pendingApps ?></b><small><?= $toReview ? 'Đơn cần bạn duyệt' : 'Đơn đang chờ phản hồi' ?></small></span><?= icon('arrow') ?></a>
+</nav>
 
 <?php if ($handover): ?>
 <div class="callout callout-amber" id="handover">
@@ -150,7 +151,7 @@ page_start('Tổng quan', 'dashboard'); ?>
 
   <section class="card">
     <div class="card-head"><h2><?= icon('target') ?>Gợi ý cho bạn</h2><a class="link" href="positions.php?sort=match">Tất cả</a></div>
-    <p class="card-sub">Vị trí đang mở, xếp theo tỉ lệ kỹ năng bạn đạt yêu cầu (FR05).</p>
+    <p class="card-sub">Khám phá cơ hội phù hợp với kỹ năng của bạn.</p>
     <?php if (!$suggest): ?>
       <?= empty_state('Chưa có gợi ý', 'Khai báo kỹ năng trong <a href="profile.php">hồ sơ</a> để nhận gợi ý.', 'target') ?>
     <?php else: ?>

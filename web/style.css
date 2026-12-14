@@ -6,8 +6,12 @@
      css/shell.css       thanh bên, sheet, thanh trên, menu, hộp thoại, toast, đăng nhập
      css/components.css  phần, nút, form, trạng thái, danh sách, biểu đồ, bảng
      css/pages.css       tổng quan, dự án, kanban, vị trí, hồ sơ, responsive
+     css/colab.css       diện mạo CoLab, tóm tắt công việc, minh họa cộng tác
    ===================================================================== */
 @import url(css/base.css);
 @import url(css/shell.css);
 @import url(css/components.css);
 @import url(css/pages.css);
+
+/* Diện mạo CoLab, áp dụng sau các quy tắc bố cục dùng chung. */
+@import url(css/colab.css);

@@ -12,10 +12,18 @@ $projects = array_unique(array_column($tasks, 'ptitle', 'pid'));
 $late = count(array_filter($tasks, fn($t) => $t['status'] !== 'done' && $t['due_date'] && $t['due_date'] < date('Y-m-d')));
 
 page_start('Công việc của tôi', 'tasks');
-page_head('Công việc của tôi', count($tasks) . ' công việc được giao' . ($late ? " · <span class=\"text-red\">$late quá hạn</span>" : '') . ' · đổi trạng thái để cập nhật tiến độ dự án (FR10).'); ?>
+echo '<section class="work-page tasks-page">';
+page_head('Công việc của tôi', 'Chia nhỏ công việc. Theo sát từng bước.',
+    '<a class="btn btn-outline" href="projects.php?view=mine">' . icon('folder') . 'Dự án của tôi</a>'); ?>
 
-<div class="toolbar">
-  <label class="search-inline"><?= icon('search') ?><input type="search" placeholder="Lọc theo tên công việc…" data-filter="#my-kanban"></label>
+<div class="task-summary" aria-label="Tóm tắt công việc">
+  <span><b><?= count($tasks) ?></b> việc được giao</span>
+  <span><b><?= count($cols['done']) ?></b> đã hoàn thành</span>
+  <span class="<?= $late ? 'text-red' : '' ?>"><b><?= $late ?></b> quá hạn</span>
+</div>
+
+<div class="toolbar task-filters">
+  <label class="search-inline"><?= icon('search') ?><input type="search" aria-label="Lọc công việc" placeholder="Lọc theo tên công việc…" data-filter="#my-kanban"></label>
   <select data-project-filter="#my-kanban" aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>
     <?php foreach ($projects as $pid => $title): ?><option value="<?= (int)$pid ?>"><?= h($title) ?></option><?php endforeach; ?></select>
 </div>
@@ -28,7 +36,7 @@ page_head('Công việc của tôi', count($tasks) . ' công việc được gia
     <section class="kcol kcol-<?= $status ?>">
       <header><span class="tm-dot st-<?= $status ?>"></span><b><?= h(status_label('task', $status)) ?></b><em><?= count($list) ?></em></header>
       <div class="kcol-body">
-      <?php if (!$list): ?><div class="kempty">Không có việc</div><?php endif; ?>
+      <div class="kempty" data-filter-empty<?= $list ? ' hidden' : '' ?>>Không có công việc trong cột này.</div>
       <?php foreach ($list as $t): $isLate = $t['status'] !== 'done' && $t['due_date'] && $t['due_date'] < date('Y-m-d'); ?>
         <article class="tcard<?= $isLate ? ' is-late' : '' ?>" data-search="<?= h(mb_strtolower($t['title'] . ' ' . $t['ptitle'])) ?>" data-project="<?= (int)$t['pid'] ?>">
           <a class="tcard-proj" href="project.php?id=<?= (int)$t['pid'] ?>&tab=tasks"><?= icon('folder') ?><?= h($t['ptitle']) ?></a>
@@ -36,8 +44,9 @@ page_head('Công việc của tôi', count($tasks) . ' công việc được gia
           <?php if ($t['description']): ?><p class="clamp-2 muted small"><?= h($t['description']) ?></p><?php endif; ?>
           <div class="tcard-meta"><?= due_chip($t['due_date'], $t['status']) ?></div>
           <div class="tcard-foot">
+            <span class="task-status-label">Trạng thái</span>
             <form method="post" action="action.php" class="inline"><?= hidden_common('task_status') ?><input type="hidden" name="task_id" value="<?= (int)$t['id'] ?>">
-              <select name="status" class="select-sm" data-autosubmit aria-label="Trạng thái">
+              <select name="status" class="select-sm" data-autosubmit aria-label="Trạng thái: <?= h($t['title']) ?>">
                 <?php foreach (STATUS['task'] as $k => [$label]): ?><option value="<?= $k ?>" <?= $k === $t['status'] ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?>
               </select><noscript><button class="btn btn-sm">Lưu</button></noscript></form>
           </div>
@@ -48,4 +57,4 @@ page_head('Công việc của tôi', count($tasks) . ' công việc được gia
   <?php endforeach; ?>
 </div>
 <?php endif; ?>
-<?php page_end();
+<?php echo '</section>'; page_end();

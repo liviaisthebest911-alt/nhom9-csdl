@@ -57,7 +57,13 @@
     $$('[data-search]', root).forEach((c) => {
       c.hidden = (kw && !c.dataset.search.includes(kw)) || (mine && c.dataset.mine !== '1') || (proj && c.dataset.project !== proj);
     });
-    $$('.kcol', root).forEach((col) => { const em = col.querySelector('header em'); if (em) em.textContent = $$('[data-search]:not([hidden])', col).length; });
+    $$('.kcol', root).forEach((col) => {
+      const count = $$('[data-search]:not([hidden])', col).length;
+      const em = col.querySelector('header em');
+      if (em) em.textContent = count;
+      const empty = col.querySelector('[data-filter-empty]');
+      if (empty) empty.hidden = count > 0;
+    });
   };
   $$('[data-filter],[data-mine-toggle],[data-project-filter]').forEach((el) => {
     const root = document.querySelector(el.dataset.filter || el.dataset.mineToggle || el.dataset.projectFilter);
