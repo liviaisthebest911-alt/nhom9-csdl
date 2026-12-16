@@ -51,7 +51,7 @@ Mật khẩu của mọi tài khoản demo là `123456`. Trang đăng nhập có
 | `nhatlinh.tran@demo.vn` | Owner dự án 3 "Phân tích dữ liệu khảo sát sinh viên" (đang có cảnh báo đình trệ) |
 | `nguyet.vu@demo.vn` | Thành viên 2 dự án, dùng để thử ứng tuyển |
 | `gialinh.thai@demo.vn` | Đang được mời nhận bàn giao owner dự án 2 |
-| `khoi.ngo@demo.vn` | Ứng viên mới, nhiều đơn đang chờ |
+| `tue.le@demo.vn` | Ứng viên mới, nhiều đơn đang chờ |
 | `kien.phan@demo.vn` | Owner "Ứng dụng tìm phòng trọ sinh viên" — bảng công việc nhiều việc nhất, có việc quá hạn |
 | `oanh.mai@demo.vn` | Owner "Nền tảng học tiếng Anh cho học sinh vùng cao" |
 

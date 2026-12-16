@@ -19,11 +19,11 @@ INSERT INTO users (id, email, password_hash, full_name, bio, profile_url) VALUES
  (4,  'nguyet.vu@demo.vn',    @pw, 'Vũ Thị Ánh Nguyệt',   'Frontend React',                       NULL),
  (5,  'gialinh.thai@demo.vn',   @pw, 'Thái Thị Gia Linh',   'Digital marketing',                    NULL),
  (6,  'nhatlinh.tran@demo.vn',    @pw, 'Trần Đậu Nhật Linh',    'Nghiên cứu dữ liệu',                   NULL),
- (7,  'khoi.ngo@demo.vn',     @pw, 'Ngô Minh Khôi',  'Fullstack, mới bắt đầu',               NULL),
+ (7,  'tue.le@demo.vn',     @pw, 'Lê Trí Tuệ',  'Fullstack, mới bắt đầu',               NULL),
  (8,  'thi.le@demo.vn',      @pw, 'Lê Thị Thi',    'DevOps',                               NULL),
  (9,  'ngan.dinh@demo.vn',   @pw, 'Đinh Thảo Ngân',  'Graphic designer',                     NULL),
  (10, 'haerin.kang@demo.vn',    @pw, 'Kang Haerin', 'Content writer',                       NULL),
- (11, 'kang.song@demo.vn',    @pw, 'Song Kang',    'Data analyst',                         NULL);
+ (11, 'lan.tran@demo.vn',    @pw, 'Trần Hải Lân',    'Data analyst',                         NULL);
 
 -- ---------------------------------------------------------------------
 -- [A] skill (id 1–15) — danh mục chuẩn bị trước (FR02)
@@ -125,7 +125,7 @@ INSERT INTO project_member (project_id, user_id, role, joined_at, left_at) VALUE
  (1, 3,  'member', @now - INTERVAL 19 DAY, NULL),                     -- Hoàng Thảo Linh: đơn 4 (member ở P1, owner ở P2)
  (2, 10, 'member', @now - INTERVAL 3 DAY,  NULL),                     -- Haerin: đơn 8
  (2, 5,  'member', @now - INTERVAL 4 DAY,  NULL),                     -- Gia Linh: được mời vào, sắp nhận bàn giao
- (3, 11, 'member', @now - INTERVAL 50 DAY, NULL);                     -- Song Kang
+ (3, 11, 'member', @now - INTERVAL 50 DAY, NULL);                     -- Trần Hải Lân
 
 -- Lượt đã kết thúc nạp trước để không chiếm chỗ của vị trí 3 (1 chỗ)
 INSERT INTO position_assignment (user_id, position_id, started_at, ended_at) VALUES
