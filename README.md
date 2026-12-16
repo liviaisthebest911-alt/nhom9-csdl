@@ -11,7 +11,7 @@ CoLab gồm hai phần:
 >
 > | | Ubuntu | Windows (cmd) |
 > |---|---|---|
-> | Dựng DB lần đầu | `/opt/lampp/bin/mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"` | `C:\xampp\mysql\bin\mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"` |
+> | Dựng DB lần đầu | `sudo /opt/lampp/manager-linux-x64.run   /opt/lampp/bin/mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"` | `C:\xampp\mysql\bin\mysql -u root --default-character-set=utf8mb4 --abort-source-on-error -e "source sql/00_run_all.sql"` |
 > | Chạy web | `/opt/lampp/bin/php -S localhost:8000 -t web` | `C:\xampp\php\php.exe -S localhost:8000 -t web` |
 >
 > Mở <http://localhost:8000> và đăng nhập `thaolinh.tran@demo.vn` / `123456`. Nếu database **đã có**, đừng chạy lệnh dựng DB: đọc [mục 5](#5-database) trước.
