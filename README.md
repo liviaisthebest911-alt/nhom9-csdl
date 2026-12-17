@@ -551,7 +551,7 @@ Mở <http://localhost:8000>. Trang đăng nhập có sẵn **8 tài khoản dem
 | `nhatlinh.tran@demo.vn` | Owner “Phân tích dữ liệu khảo sát sinh viên”, dự án đang bị cảnh báo đình trệ (FR11) |
 | `nguyet.vu@demo.vn` | Thành viên 2 dự án, dùng để thử ứng tuyển |
 | `gialinh.thai@demo.vn` | Đang được mời nhận bàn giao owner (FR12) |
-| `tue.le@demo.vn` | Ứng viên mới, nhiều đơn đang chờ |
+| `binh.le@demo.vn` | Bình, ứng viên mới có nhiều đơn đang chờ |
 | `kien.phan@demo.vn` | Owner “Ứng dụng tìm phòng trọ sinh viên”, nhiều công việc, có việc quá hạn |
 | `oanh.mai@demo.vn` | Owner “Nền tảng học tiếng Anh cho học sinh vùng cao” |
 

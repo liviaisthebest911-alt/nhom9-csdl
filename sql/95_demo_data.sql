@@ -167,7 +167,7 @@ INSERT INTO project_member (project_id, user_id, role, joined_at, left_at) VALUE
  (7, 18, 'member', @now - INTERVAL 83 DAY, NULL),
  (7, 10, 'member', @now - INTERVAL 82 DAY, NULL),
  (8, 15, 'member', @now - INTERVAL 44 DAY, NULL),
- (8, 11, 'member', @now - INTERVAL 40 DAY, @now - INTERVAL 20 DAY),   -- Trần Hải Lân: đã rời
+ (8, 11, 'member', @now - INTERVAL 40 DAY, @now - INTERVAL 20 DAY),   -- An: đã rời
  (11, 14, 'member', @now - INTERVAL 16 DAY, NULL);                    -- Khánh Linh: quay MV cho album của Cẩm Tình
 
 INSERT INTO position_assignment (user_id, position_id, started_at, ended_at) VALUES

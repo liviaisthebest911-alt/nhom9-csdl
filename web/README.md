@@ -51,9 +51,11 @@ Mật khẩu của mọi tài khoản demo là `123456`. Trang đăng nhập có
 | `nhatlinh.tran@demo.vn` | Owner dự án 3 "Phân tích dữ liệu khảo sát sinh viên" (đang có cảnh báo đình trệ) |
 | `nguyet.vu@demo.vn` | Thành viên 2 dự án, dùng để thử ứng tuyển |
 | `gialinh.thai@demo.vn` | Đang được mời nhận bàn giao owner dự án 2 |
-| `tue.le@demo.vn` | Ứng viên mới, nhiều đơn đang chờ |
+| `binh.le@demo.vn` | Bình, ứng viên mới có nhiều đơn đang chờ |
 | `kien.phan@demo.vn` | Owner "Ứng dụng tìm phòng trọ sinh viên" — bảng công việc nhiều việc nhất, có việc quá hạn |
 | `oanh.mai@demo.vn` | Owner "Nền tảng học tiếng Anh cho học sinh vùng cao" |
+
+An có thể đăng nhập bằng `an.tran@demo.vn`. Để cập nhật An và Bình trên database demo đã có, chọn `nhom9_csdl` trong phpMyAdmin rồi nhập [`sql/96_rename_demo_users.sql`](../sql/96_rename_demo_users.sql).
 
 Dữ liệu demo (`sql/95_demo_data.sql`) có 24 người dùng, 11 dự án ở đủ 5 trạng thái, 28 vị trí, 44 đơn ứng tuyển trải đều 3 tháng gần đây và 33 công việc, nên biểu đồ và bảng đều có số liệu ngay khi mở.
 
